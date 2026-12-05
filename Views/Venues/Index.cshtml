@@ -1,0 +1,56 @@
+﻿@using Tambayan.Helpers
+@model IEnumerable<Tambayan.Models.Venue>
+
+@{
+    ViewData["Title"] = "Tambayan Directory";
+}
+
+<h2>Tambayan Directory</h2>
+
+<form asp-action="Index" method="get">
+    <input type="text" name="search" placeholder="Search venue, address, or vibe..." />
+    <select name="category">
+        <option value="All">All Categories</option>
+        <option value="Cafe">Cafe</option>
+        <option value="Study Hub">Study Hub</option>
+        <option value="Tambayan">Tambayan</option>
+    </select>
+    <button type="submit">Filter</button>
+    @if (User.IsInRole("VenueOwner"))
+    {
+        <a asp-action="Create">Add Venue</a>
+    }
+</form>
+
+<table>
+    <thead>
+        <tr>
+            <th>Venue</th>
+            <th>Category</th>
+            <th>Address</th>
+            <th>Official Status</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+    @foreach (var item in Model)
+    {
+        <tr>
+            <td>@item.VenueName</td>
+            <td>@item.Category</td>
+            <td>@item.Address</td>
+            <td>@item.OfficialStatus</td>
+            <td>
+                    <a asp-action="Details" asp-route-id="@item.VenueID">Details</a>
+                    @if (User.IsInRole("VenueOwner") && item.OwnerID == User.GetUserId())
+                    {
+                        <span> | </span>
+                        <a asp-action="Edit" asp-route-id="@item.VenueID">Edit</a>
+                        <span> | </span>
+                        <a asp-action="Delete" asp-route-id="@item.VenueID">Delete</a>
+                    }
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>

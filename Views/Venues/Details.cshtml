@@ -1,0 +1,119 @@
+﻿@using Tambayan.Helpers
+@model Tambayan.Models.Venue
+
+@{
+    ViewData["Title"] = Model.VenueName;
+}
+
+<h2>@Model.VenueName</h2>
+<p><strong>Category:</strong> @Model.Category | <strong>Address:</strong> @Model.Address</p>
+<p><strong>Official Status:</strong> @Model.OfficialStatus | <strong>Vibe Tags:</strong> @Model.VibeTags</p>
+
+@if (User.IsInRole("VenueOwner") && Model.OwnerID == User.GetUserId())
+{
+    <form asp-action="UpdateStatus" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="id" value="@Model.VenueID" />
+        <label for="officialStatus">Update Official Status:</label>
+        <select id="officialStatus" name="officialStatus">
+            <option value="Maluwag">Maluwag</option>
+            <option value="Moderate">Moderate</option>
+            <option value="Full">Full</option>
+        </select>
+        <button type="submit">Update Status</button>
+    </form>
+}
+
+<hr />
+
+<h3>Live Crowd Pulse Check-In</h3>
+@if (User.Identity?.IsAuthenticated == true)
+{
+    <form asp-controller="CrowdPulses" asp-action="Create" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="VenueID" value="@Model.VenueID" />
+        <select name="CrowdLevel">
+            <option value="Maluwag">Maluwag</option>
+            <option value="Moderate">Moderate</option>
+            <option value="Full">Full</option>
+        </select>
+        <input type="text" name="VibeNote" placeholder="Optional crowd/seat note..." />
+        <button type="submit">Check In</button>
+    </form>
+}
+<ul>
+    @foreach (var pulse in Model.CrowdPulses)
+    {
+        <li><strong>@pulse.CrowdLevel</strong> — @pulse.VibeNote (@pulse.CheckedInAt.ToLocalTime())</li>
+    }
+</ul>
+
+<hr />
+
+<h3>Ask the Tambay (Q&amp;A)</h3>
+@if (User.Identity?.IsAuthenticated == true)
+{
+    <form asp-controller="VenueQuestions" asp-action="Create" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="VenueID" value="@Model.VenueID" />
+        <input type="text" name="QuestionText" placeholder="Ask about Wi-Fi, outlets, seating..." required />
+        <button type="submit">Ask Question</button>
+    </form>
+}
+<ul>
+    @foreach (var q in Model.Questions)
+    {
+        <li>
+            <strong>Q:</strong> @q.QuestionText
+            @if (!string.IsNullOrWhiteSpace(q.AnswerText))
+            {
+                <div><strong>A:</strong> @q.AnswerText</div>
+            }
+            else if (User.Identity?.IsAuthenticated == true)
+            {
+                <form asp-controller="VenueQuestions" asp-action="Answer" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@q.QuestionID" />
+                    <input type="text" name="answerText" placeholder="Write answer..." required />
+                    <button type="submit">Reply</button>
+                </form>
+            }
+        </li>
+    }
+</ul>
+
+<hr />
+
+<h3>Visit Logs &amp; Reviews</h3>
+@if (User.Identity?.IsAuthenticated == true)
+{
+    <form asp-controller="VenueReviews" asp-action="Create" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="VenueID" value="@Model.VenueID" />
+        <label for="Rating">Rating (1-5):</label>
+        <input id="Rating" name="Rating" type="number" min="1" max="5" value="5" required />
+        <input name="Comment" type="text" placeholder="Share your visit log..." />
+        <button type="submit">Post Review</button>
+    </form>
+}
+<ul>
+    @foreach (var rev in Model.Reviews)
+    {
+        <li><strong>@rev.Rating / 5</strong> — @rev.Comment (@rev.VisitDate.ToLocalTime())</li>
+    }
+</ul>
+
+<hr />
+
+<h3>Save to Curated Spot List</h3>
+@if (User.Identity?.IsAuthenticated == true)
+{
+    <form asp-controller="SpotLists" asp-action="Create" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="VenueID" value="@Model.VenueID" />
+        <input name="ListTitle" type="text" placeholder="e.g., Quiet Study Spots" required />
+        <input name="Notes" type="text" placeholder="Notes..." />
+        <button type="submit">Add to List</button>
+    </form>
+}
+<p><a asp-controller="SpotLists" asp-action="Index">View My Curated Spot Lists</a></p>
