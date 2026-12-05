@@ -1,0 +1,52 @@
+﻿@model Tambayan.Models.Venue
+
+@{
+    ViewData["Title"] = "Edit Venue";
+}
+
+<h2>Edit Venue</h2>
+
+<form asp-action="Edit" asp-route-id="@Model.VenueID" method="post">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="VenueID" />
+    <input type="hidden" asp-for="OwnerID" />
+    <div>
+        <label asp-for="VenueName"></label>
+        <input asp-for="VenueName" />
+        <span asp-validation-for="VenueName"></span>
+    </div>
+    <div>
+        <label asp-for="Category"></label>
+        <select asp-for="Category">
+            <option value="Cafe">Cafe</option>
+            <option value="Study Hub">Study Hub</option>
+            <option value="Tambayan">Tambayan</option>
+        </select>
+        <span asp-validation-for="Category"></span>
+    </div>
+    <div>
+        <label asp-for="Address"></label>
+        <input asp-for="Address" />
+        <span asp-validation-for="Address"></span>
+    </div>
+    <div>
+        <label asp-for="OfficialStatus"></label>
+        <select asp-for="OfficialStatus">
+            <option value="Maluwag">Maluwag</option>
+            <option value="Moderate">Moderate</option>
+            <option value="Full">Full</option>
+        </select>
+        <span asp-validation-for="OfficialStatus"></span>
+    </div>
+    <div>
+        <label asp-for="VibeTags"></label>
+        <input asp-for="VibeTags" />
+        <span asp-validation-for="VibeTags"></span>
+    </div>
+    <button type="submit">Update Venue</button>
+    <a asp-action="Index">Back to Directory</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
