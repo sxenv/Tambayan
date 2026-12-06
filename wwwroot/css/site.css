@@ -1,3 +1,17 @@
+.directory-card {
+    transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+    .directory-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 0.75rem 1.5rem rgba(0, 0, 0, 0.08) !important;
+        border-color: #212529 !important;
+    }
+
+.stretched-link-title:hover {
+    text-decoration: underline !important;
+}
+
 html {
   font-size: 14px;
 }
