@@ -9,12 +9,14 @@ namespace Tambayan.Controllers;
 
 public class VenuesController(ApplicationDbContext context) : Controller
 {
-    // ... Index, Details, Create ...
-
     // GET: /Venues or /Venues/Index
-    public async Task<IActionResult> Index(string? search, string? category)
+    public async Task<IActionResult> Index(string? search, string? category, string? tag, string? sort)
     {
-        var query = context.Venues.AsNoTracking().AsQueryable();
+        var query = context.Venues
+            .AsNoTracking()
+            .Include(v => v.Reviews)
+            .Include(v => v.CrowdPulses)
+            .AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(search))
         {
@@ -27,18 +29,34 @@ public class VenuesController(ApplicationDbContext context) : Controller
 
         if (!string.IsNullOrWhiteSpace(category))
         {
-            query = query.Where(v => v.Category == category);
+            var selectedCategory = category.Trim();
+            query = query.Where(v => v.Category == selectedCategory);
         }
 
-        ViewData["CurrentSearch"] = search;
-        ViewData["CurrentCategory"] = category;
+        if (!string.IsNullOrWhiteSpace(tag))
+        {
+            var selectedTag = tag.Trim();
+            query = query.Where(v => v.VibeTags != null && v.VibeTags.Contains(selectedTag));
+        }
 
-        var venues = await query
-            .OrderByDescending(v => v.UpdatedAt)
-            .ToListAsync();
+        query = sort switch
+        {
+            "rating" => query.OrderByDescending(v => v.Reviews.Any() ? v.Reviews.Average(r => r.Rating) : 0),
+            "maluwag" => query.OrderBy(v => v.OfficialStatus == "Maluwag" ? 0 : v.OfficialStatus == "Moderate" ? 1 : 2),
+            "name" => query.OrderBy(v => v.VenueName),
+            _ => query.OrderByDescending(v => v.UpdatedAt)
+        };
 
+        ViewData["CurrentSearch"] = search?.Trim() ?? string.Empty;
+        ViewData["CurrentCategory"] = category?.Trim() ?? string.Empty;
+        ViewData["CurrentTag"] = tag?.Trim() ?? string.Empty;
+        ViewData["CurrentSort"] = sort?.Trim() ?? "recent";
+
+        var venues = await query.ToListAsync();
         return View(venues);
     }
+
+    // ... Index, Details, Create ...
 
     // GET: /Venues/Create
     [HttpGet]
