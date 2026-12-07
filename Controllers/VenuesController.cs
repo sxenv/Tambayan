@@ -60,7 +60,7 @@ public class VenuesController(ApplicationDbContext context) : Controller
 
     // GET: /Venues/Create
     [HttpGet]
-    [Authorize(Roles = "VenueOwner")]
+    [Authorize(Roles = "Visitor,VenueOwner")]
     public IActionResult Create()
     {
         return View();
@@ -68,7 +68,7 @@ public class VenuesController(ApplicationDbContext context) : Controller
 
     // POST: /Venues/Create
     [HttpPost]
-    [Authorize(Roles = "VenueOwner")]
+    [Authorize(Roles = "Visitor,VenueOwner")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(Venue venue)
     {
@@ -80,23 +80,19 @@ public class VenuesController(ApplicationDbContext context) : Controller
 
         venue.UpdatedAt = DateTime.UtcNow;
         context.Venues.Add(venue);
+
+        if (User.IsInRole("Visitor") && currentUserId > 0)
+        {
+            var submitter = await context.Users.FindAsync(currentUserId);
+            if (submitter is not null)
+            {
+                submitter.ScoutPoints += 1;
+            }
+        }
+
         await context.SaveChangesAsync();
         return RedirectToAction(nameof(Index));
     }
-
-    [Authorize(Roles = "VenueOwner")]
-    public async Task<IActionResult> Edit(int id)
-    {
-        var venue = await context.Venues.FindAsync(id);
-        if (venue is null)
-            return NotFound();
-
-        if (venue.OwnerID != User.GetUserId())
-            return Forbid();
-
-        return View(venue);
-    }
-
     // GET: Venues/Details/5
     public async Task<IActionResult> Details(int? id)
     {
