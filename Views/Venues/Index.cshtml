@@ -42,12 +42,9 @@
             <td>@item.OfficialStatus</td>
             <td>
                     <a asp-action="Details" asp-route-id="@item.VenueID">Details</a>
-                    @if (User.IsInRole("VenueOwner") && item.OwnerID == User.GetUserId())
+                    @if (User.Identity?.IsAuthenticated == true)
                     {
-                        <span> | </span>
-                        <a asp-action="Edit" asp-route-id="@item.VenueID">Edit</a>
-                        <span> | </span>
-                        <a asp-action="Delete" asp-route-id="@item.VenueID">Delete</a>
+                        <a asp-action="Create" class="btn btn-dark btn-lg px-4">+ Submit a Spot</a>
                     }
             </td>
         </tr>
