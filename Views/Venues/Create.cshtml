@@ -1,66 +1,125 @@
 ﻿@model Tambayan.Models.Venue
 
 @{
-    ViewData["Title"] = "Submit a Hangout Spot";
+    ViewData["Title"] = "Add a Place";
+    string[] suggestedTags = ["WiFi", "Sockets", "Aircon", "Budget", "Group Study", "Quiet", "Late Night", "Pet-Friendly"];
 }
 
-<div class="row justify-content-center">
-    <div class="col-md-8 col-lg-6">
-        <div class="card border rounded-4 shadow-sm">
+<div class="row g-4 py-2">
+    <!-- LEFT COLUMN: Add a Place Form -->
+    <div class="col-lg-7">
+        <div class="card border rounded-4 shadow-sm bg-white">
             <div class="card-body p-4 p-md-5">
-                <span class="badge bg-dark mb-2">VENUE OWNER DIRECTORY SUBMISSION</span>
-                <h1 class="h3 fw-bold mb-1">Add a New Tambayan</h1>
-                <p class="text-muted small mb-4">List your cafe, study hub, or hangout space in the directory.</p>
+                <span class="badge bg-dark mb-2">DIRECTORY SUBMISSION</span>
+                <h1 class="h3 fw-bold mb-1">Add a Place to Tambayan</h1>
+                <p class="text-muted small mb-4">Provide accurate details so students and visitors can discover your spot.</p>
 
                 <form asp-action="Create" method="post">
                     @Html.AntiForgeryToken()
-                    <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
 
                     <div class="mb-3">
-                        <label asp-for="VenueName" class="form-label fw-semibold">Spot Name</label>
-                        <input asp-for="VenueName" class="form-control" placeholder="e.g., Kape &amp; Aral Study Lounge" required />
+                        <label asp-for="VenueName" class="form-label fw-semibold small">Place Name *</label>
+                        <input asp-for="VenueName" class="form-control" placeholder="e.g., Chapter One Study Cafe" required />
                         <span asp-validation-for="VenueName" class="text-danger small"></span>
                     </div>
 
                     <div class="row g-3 mb-3">
                         <div class="col-sm-6">
-                            <label asp-for="Category" class="form-label fw-semibold">Category</label>
-                            <select asp-for="Category" class="form-select">
+                            <label asp-for="Category" class="form-label fw-semibold small">Primary Category *</label>
+                            <select asp-for="Category" class="form-select" required>
                                 <option value="Cafe">Cafe</option>
                                 <option value="Study Hub">Study Hub</option>
                                 <option value="Tambayan">Tambayan</option>
                                 <option value="Co-Working">Co-Working</option>
                                 <option value="Food Spot">Food Spot</option>
                             </select>
+                            <span asp-validation-for="Category" class="text-danger small"></span>
                         </div>
                         <div class="col-sm-6">
-                            <label asp-for="OfficialStatus" class="form-label fw-semibold">Initial Crowd Status</label>
-                            <select asp-for="OfficialStatus" class="form-select">
-                                <option value="Maluwag">Maluwag</option>
-                                <option value="Moderate">Moderate</option>
-                                <option value="Full">Full</option>
+                            <label asp-for="OfficialStatus" class="form-label fw-semibold small">Current Crowd Status *</label>
+                            <select asp-for="OfficialStatus" class="form-select" required>
+                                <option value="Maluwag">Maluwag (Plenty of Seats)</option>
+                                <option value="Moderate">Moderate (Steady)</option>
+                                <option value="Full">Full (At Capacity)</option>
                             </select>
+                            <span asp-validation-for="OfficialStatus" class="text-danger small"></span>
                         </div>
                     </div>
 
                     <div class="mb-3">
-                        <label asp-for="Address" class="form-label fw-semibold">Street / Location Address</label>
-                        <input asp-for="Address" class="form-control" placeholder="e.g., Maginhawa St., Teacher's Village" required />
+                        <label asp-for="Address" class="form-label fw-semibold small">Complete Street / Barangay Address *</label>
+                        <input asp-for="Address" class="form-control" placeholder="e.g., 142 Maginhawa St., Sikatuna Village, Quezon City" required />
                         <span asp-validation-for="Address" class="text-danger small"></span>
                     </div>
 
-                    <div class="mb-4">
-                        <label asp-for="VibeTags" class="form-label fw-semibold">Amenities &amp; Vibe Tags (comma-separated)</label>
-                        <input asp-for="VibeTags" class="form-control" placeholder="WiFi, Sockets, Aircon, Budget, Quiet" />
-                        <div class="form-text">Separate tags with commas so users can filter by pill badges.</div>
+                    <div class="mb-3">
+                        <label asp-for="VibeTags" class="form-label fw-semibold small">Amenities &amp; Vibe Tags *</label>
+                        <input asp-for="VibeTags" id="vibeTagsInput" class="form-control" placeholder="WiFi, Sockets, Aircon, Budget" required />
+                        <span asp-validation-for="VibeTags" class="text-danger small"></span>
+                        <div class="d-flex flex-wrap gap-1 mt-2">
+                            @foreach (var tag in suggestedTags)
+                            {
+                                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill py-0 px-2"
+                                        onclick="addVibeTag('@tag')">
+                                    + @tag
+                                </button>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="form-check mb-4">
+                        <input class="form-check-input" type="checkbox" id="confirmAccuracy" required />
+                        <label class="form-check-label small text-muted" for="confirmAccuracy">
+                            I confirm this place is open to the public and the address and crowd status are accurate.
+                        </label>
                     </div>
 
                     <div class="d-flex gap-2">
-                        <button type="submit" class="btn btn-dark px-4">Publish Spot</button>
-                        <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-dark rounded-pill px-4">Publish to Directory</button>
+                        <a asp-action="Index" class="btn btn-outline-secondary rounded-pill px-4">Cancel</a>
                     </div>
                 </form>
             </div>
         </div>
     </div>
+
+    <!-- RIGHT COLUMN: Submission Requirements -->
+    <div class="col-lg-5">
+        <div class="card border rounded-4 shadow-sm bg-white p-4">
+            <h2 class="h5 fw-bold mb-3">Submission Requirements</h2>
+            <ul class="list-unstyled small d-flex flex-column gap-3 mb-0">
+                <li>
+                    <strong>1. Signed-In Scout or Venue Owner Account</strong><br />
+                    <span class="text-muted">Both Visitors (Scouts) and Venue Owners can submit places. Scouts earn <strong>+1 ScoutPoint</strong> for each new spot added.</span>
+                </li>
+                <li>
+                    <strong>2. Recognizable Name &amp; Street Address</strong><br />
+                    <span class="text-muted">Include street name and landmark/neighborhood so students can locate it easily.</span>
+                </li>
+                <li>
+                    <strong>3. Accurate Amenity Tags</strong><br />
+                    <span class="text-muted">Click the quick tags or type comma-separated amenities so your spot shows up in Explore filters.</span>
+                </li>
+                <li>
+                    <strong>4. Honest Crowd Status</strong><br />
+                    <span class="text-muted">Keep <code>Maluwag</code>, <code>Moderate</code>, or <code>Full</code> accurate at the time of posting.</span>
+                </li>
+            </ul>
+        </div>
+    </div>
 </div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        function addVibeTag(tag) {
+            const input = document.getElementById('vibeTagsInput');
+            const current = input.value.split(',').map(t => t.trim()).filter(Boolean);
+            if (!current.includes(tag)) {
+                current.push(tag);
+                input.value = current.join(', ');
+            }
+        }
+    </script>
+}

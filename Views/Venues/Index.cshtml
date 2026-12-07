@@ -22,7 +22,7 @@
             </p>
         </div>
 
-        @if (User.IsInRole("VenueOwner"))
+        @if (User.Identity?.IsAuthenticated == true)
         {
             <a asp-action="Create" class="btn btn-dark btn-lg px-4">+ Submit a Spot</a>
         }
@@ -108,8 +108,14 @@
 <div class="d-flex justify-content-between align-items-center mb-3">
     <p class="mb-0 text-muted">
         Showing <strong>@Model.Count()</strong> @(Model.Count() == 1 ? "spot" : "spots")
-        @if (!string.IsNullOrEmpty(currentCategory)) { <span>in <strong>@currentCategory</strong></span> }
-        @if (!string.IsNullOrEmpty(currentTag)) { <span>tagged <strong>#@currentTag</strong></span> }
+        @if (!string.IsNullOrEmpty(currentCategory))
+        {
+            <span>in <strong>@currentCategory</strong></span>
+        }
+        @if (!string.IsNullOrEmpty(currentTag))
+        {
+            <span>tagged <strong>#@currentTag</strong></span>
+        }
     </p>
 </div>
 

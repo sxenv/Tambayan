@@ -4,72 +4,86 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - Tambayan</title>
+    <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/Tambayan.styles.css" asp-append-version="true" />
 </head>
-<body class="bg-light text-dark d-flex flex-column min-vh-100">
-    <header>
-        <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom sticky-top py-3">
+<body>
+    <header class="sticky-top">
+        <nav class="navbar navbar-expand-lg navbar-directory bg-white border-bottom py-3">
             <div class="container">
-                <a class="navbar-brand fw-bold fs-4 tracking-tight" asp-controller="Venues" asp-action="Index">
-                    Tambayan<span class="text-muted fw-normal fs-6 ms-2">Directory</span>
+                <a class="navbar-brand d-flex align-items-center gap-2 fw-bold fs-4 text-dark"
+                   asp-controller="Venues" asp-action="Index">
+                    <span class="badge bg-dark rounded-3 px-2 py-1">T</span>
+                    <span>Tambayan</span>
                 </a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+
+                <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#tambayanNav">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <div class="collapse navbar-collapse" id="mainNav">
-                    <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+
+                <div class="collapse navbar-collapse" id="tambayanNav">
+                    <ul class="navbar-nav mx-auto gap-1">
                         <li class="nav-item">
-                            <a class="nav-link fw-medium" asp-controller="Venues" asp-action="Index">Explore Spots</a>
+                            <a class="nav-link nav-pill-link" asp-controller="Venues" asp-action="Index">Home</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link nav-pill-link" asp-controller="Venues" asp-action="Explore">Explore</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link nav-pill-link" asp-controller="Venues" asp-action="Contribute">Contribute</a>
                         </li>
                         @if (User.Identity?.IsAuthenticated == true)
                         {
                             <li class="nav-item">
-                                <a class="nav-link fw-medium" asp-controller="SpotLists" asp-action="Index">Saved Spots</a>
-                            </li>
-                        }
-                        @if (User.IsInRole("VenueOwner"))
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link fw-medium" asp-controller="Venues" asp-action="Create">+ Submit Spot</a>
+                                <a class="nav-link nav-pill-link" asp-controller="SpotLists" asp-action="Index">Saved Spots</a>
                             </li>
                         }
                     </ul>
 
-                    <div class="d-flex align-items-center gap-3">
+                    <div class="d-flex align-items-center gap-2 mt-3 mt-lg-0">
                         @if (User.Identity?.IsAuthenticated == true)
                         {
+                            <a asp-controller="Venues" asp-action="Create" class="btn btn-sm btn-outline-dark rounded-pill px-3">
+                                + Add a Place
+                            </a>
                             <span class="badge rounded-pill bg-light text-dark border px-3 py-2">
                                 @User.Identity.Name
                             </span>
                             <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
                                 @Html.AntiForgeryToken()
-                                <button type="submit" class="btn btn-sm btn-outline-dark rounded-pill px-3">Log Out</button>
+                                <button type="submit" class="btn btn-sm btn-dark rounded-pill px-3">Log Out</button>
                             </form>
                         }
                         else
                         {
-                            <a asp-controller="Account" asp-action="Login" class="btn btn-sm btn-outline-dark rounded-pill px-3">Log In</a>
-                            <a asp-controller="Account" asp-action="Register" class="btn btn-sm btn-dark rounded-pill px-3">Join Community</a>
+                            <a asp-controller="Account" asp-action="Login" class="btn btn-sm btn-outline-dark rounded-pill px-3">
+                                Log In
+                            </a>
+                            <a asp-controller="Account" asp-action="Register" class="btn btn-sm btn-dark rounded-pill px-3">
+                                Sign Up
+                            </a>
                         }
                     </div>
                 </div>
             </div>
         </nav>
     </header>
+    <div class="container">
+        <main role="main" class="pb-3">
+            @RenderBody()
+        </main>
+    </div>
 
-    <main role="main" class="container py-4 flex-grow-1">
-        @RenderBody()
-    </main>
-
-    <footer class="bg-white border-top py-4 mt-5 text-muted small">
-        <div class="container d-flex justify-content-between">
-            <span>Tambayan — Crowd-Verified Hangout &amp; Study Spot Directory</span>
-            <span>Built with ASP.NET Core MVC</span>
+    <footer class="border-top footer text-muted">
+        <div class="container">
+            &copy; 2026 - Tambayan - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
         </div>
     </footer>
-
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
