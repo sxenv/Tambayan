@@ -1,50 +1,66 @@
 ﻿@model Tambayan.Models.Venue
 
 @{
-    ViewData["Title"] = "Add Venue";
+    ViewData["Title"] = "Submit a Hangout Spot";
 }
 
-<h2>Add Hangout Venue</h2>
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card border rounded-4 shadow-sm">
+            <div class="card-body p-4 p-md-5">
+                <span class="badge bg-dark mb-2">VENUE OWNER DIRECTORY SUBMISSION</span>
+                <h1 class="h3 fw-bold mb-1">Add a New Tambayan</h1>
+                <p class="text-muted small mb-4">List your cafe, study hub, or hangout space in the directory.</p>
 
-<form asp-action="Create" method="post">
-    @Html.AntiForgeryToken()
-    <div>
-        <label asp-for="VenueName"></label>
-        <input asp-for="VenueName" />
-        <span asp-validation-for="VenueName"></span>
-    </div>
-    <div>
-        <label asp-for="Category"></label>
-        <select asp-for="Category">
-            <option value="Cafe">Cafe</option>
-            <option value="Study Hub">Study Hub</option>
-            <option value="Tambayan">Tambayan</option>
-        </select>
-        <span asp-validation-for="Category"></span>
-    </div>
-    <div>
-        <label asp-for="Address"></label>
-        <input asp-for="Address" />
-        <span asp-validation-for="Address"></span>
-    </div>
-    <div>
-        <label asp-for="OfficialStatus"></label>
-        <select asp-for="OfficialStatus">
-            <option value="Maluwag">Maluwag</option>
-            <option value="Moderate">Moderate</option>
-            <option value="Full">Full</option>
-        </select>
-        <span asp-validation-for="OfficialStatus"></span>
-    </div>
-    <div>
-        <label asp-for="VibeTags"></label>
-        <input asp-for="VibeTags" placeholder="Wi-Fi, Outlets, Quiet" />
-        <span asp-validation-for="VibeTags"></span>
-    </div>
-    <button type="submit">Save Venue</button>
-    <a asp-action="Index">Cancel</a>
-</form>
+                <form asp-action="Create" method="post">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
 
-@section Scripts {
-    <partial name="_ValidationScriptsPartial" />
-}
+                    <div class="mb-3">
+                        <label asp-for="VenueName" class="form-label fw-semibold">Spot Name</label>
+                        <input asp-for="VenueName" class="form-control" placeholder="e.g., Kape &amp; Aral Study Lounge" required />
+                        <span asp-validation-for="VenueName" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-sm-6">
+                            <label asp-for="Category" class="form-label fw-semibold">Category</label>
+                            <select asp-for="Category" class="form-select">
+                                <option value="Cafe">Cafe</option>
+                                <option value="Study Hub">Study Hub</option>
+                                <option value="Tambayan">Tambayan</option>
+                                <option value="Co-Working">Co-Working</option>
+                                <option value="Food Spot">Food Spot</option>
+                            </select>
+                        </div>
+                        <div class="col-sm-6">
+                            <label asp-for="OfficialStatus" class="form-label fw-semibold">Initial Crowd Status</label>
+                            <select asp-for="OfficialStatus" class="form-select">
+                                <option value="Maluwag">Maluwag</option>
+                                <option value="Moderate">Moderate</option>
+                                <option value="Full">Full</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Address" class="form-label fw-semibold">Street / Location Address</label>
+                        <input asp-for="Address" class="form-control" placeholder="e.g., Maginhawa St., Teacher's Village" required />
+                        <span asp-validation-for="Address" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="VibeTags" class="form-label fw-semibold">Amenities &amp; Vibe Tags (comma-separated)</label>
+                        <input asp-for="VibeTags" class="form-control" placeholder="WiFi, Sockets, Aircon, Budget, Quiet" />
+                        <div class="form-text">Separate tags with commas so users can filter by pill badges.</div>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-dark px-4">Publish Spot</button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
