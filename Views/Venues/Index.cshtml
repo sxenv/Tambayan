@@ -2,52 +2,219 @@
 @model IEnumerable<Tambayan.Models.Venue>
 
 @{
-    ViewData["Title"] = "Tambayan Directory";
+    ViewData["Title"] = "Tambayan — Hangout & Study Spot Directory";
+    var currentSearch = ViewData["CurrentSearch"]?.ToString() ?? string.Empty;
+    var currentCategory = ViewData["CurrentCategory"]?.ToString() ?? string.Empty;
+    var currentTag = ViewData["CurrentTag"]?.ToString() ?? string.Empty;
+    var currentSort = ViewData["CurrentSort"]?.ToString() ?? "recent";
+
+    string[] categories = ["Cafe", "Study Hub", "Tambayan", "Co-Working", "Food Spot"];
+    string[] quickTags = ["WiFi", "Sockets", "Aircon", "Budget", "Group Study", "Late Night", "Quiet"];
 }
 
-<h2>Tambayan Directory</h2>
+<section class="p-4 p-md-5 mb-4 rounded-4 border bg-white shadow-sm">
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-4">
+        <div>
+            <span class="badge bg-dark mb-2">COMMUNITY CROWD-VERIFIED DIRECTORY</span>
+            <h1 class="display-5 fw-bold mb-2">Find your next Tambayan.</h1>
+            <p class="text-muted fs-5 mb-0">
+                Real-time crowd status, outlets &amp; WiFi tags, student reviews, and community Q&amp;A.
+            </p>
+        </div>
 
-<form asp-action="Index" method="get">
-    <input type="text" name="search" placeholder="Search venue, address, or vibe..." />
-    <select name="category">
-        <option value="All">All Categories</option>
-        <option value="Cafe">Cafe</option>
-        <option value="Study Hub">Study Hub</option>
-        <option value="Tambayan">Tambayan</option>
-    </select>
-    <button type="submit">Filter</button>
-    @if (User.IsInRole("VenueOwner"))
-    {
-        <a asp-action="Create">Add Venue</a>
-    }
-</form>
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <a asp-action="Create" class="btn btn-dark btn-lg px-4">+ Submit a Spot</a>
+        }
+    </div>
 
-<table>
-    <thead>
-        <tr>
-            <th>Venue</th>
-            <th>Category</th>
-            <th>Address</th>
-            <th>Official Status</th>
-            <th>Actions</th>
-        </tr>
-    </thead>
-    <tbody>
-    @foreach (var item in Model)
-    {
-        <tr>
-            <td>@item.VenueName</td>
-            <td>@item.Category</td>
-            <td>@item.Address</td>
-            <td>@item.OfficialStatus</td>
-            <td>
-                    <a asp-action="Details" asp-route-id="@item.VenueID">Details</a>
-                    @if (User.Identity?.IsAuthenticated == true)
-                    {
-                        <a asp-action="Create" class="btn btn-dark btn-lg px-4">+ Submit a Spot</a>
-                    }
-            </td>
-        </tr>
-    }
-    </tbody>
-</table>
+    <form asp-action="Index" method="get" class="row g-2">
+        <input type="hidden" name="tag" value="@currentTag" />
+        <div class="col-lg-5">
+            <input type="text"
+                   name="search"
+                   value="@currentSearch"
+                   class="form-control form-control-lg"
+                   placeholder="Search spot name, street, or vibe..." />
+        </div>
+        <div class="col-md-4 col-lg-3">
+            <select name="category" class="form-select form-select-lg">
+                <option value="">All Categories</option>
+                @foreach (var cat in categories)
+                {
+                    <option value="@cat" selected="@(currentCategory == cat)">@cat</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-4 col-lg-2">
+            <select name="sort" class="form-select form-select-lg">
+                <option value="recent" selected="@(currentSort == "recent")">Latest Update</option>
+                <option value="maluwag" selected="@(currentSort == "maluwag")">Maluwag First</option>
+                <option value="rating" selected="@(currentSort == "rating")">Top Rated</option>
+                <option value="name" selected="@(currentSort == "name")">A – Z</option>
+            </select>
+        </div>
+        <div class="col-md-4 col-lg-2 d-flex gap-2">
+            <button type="submit" class="btn btn-dark btn-lg w-100">Search</button>
+            <a asp-action="Index" class="btn btn-outline-secondary btn-lg">Reset</a>
+        </div>
+    </form>
+
+    <hr class="my-3" />
+
+    <div class="mb-2">
+        <span class="small fw-semibold text-uppercase text-muted me-2">Categories:</span>
+        <div class="d-inline-flex flex-wrap gap-2">
+            <a asp-action="Index"
+               asp-route-search="@currentSearch"
+               asp-route-tag="@currentTag"
+               asp-route-sort="@currentSort"
+               class="btn btn-sm rounded-pill @(string.IsNullOrEmpty(currentCategory) ? "btn-dark" : "btn-outline-dark")">
+                All
+            </a>
+            @foreach (var cat in categories)
+            {
+                <a asp-action="Index"
+                   asp-route-category="@cat"
+                   asp-route-search="@currentSearch"
+                   asp-route-tag="@currentTag"
+                   asp-route-sort="@currentSort"
+                   class="btn btn-sm rounded-pill @(currentCategory == cat ? "btn-dark" : "btn-outline-dark")">
+                    @cat
+                </a>
+            }
+        </div>
+    </div>
+
+    <div>
+        <span class="small fw-semibold text-uppercase text-muted me-2">Amenities &amp; Vibes:</span>
+        <div class="d-inline-flex flex-wrap gap-2">
+            @foreach (var tagItem in quickTags)
+            {
+                var nextTag = currentTag == tagItem ? string.Empty : tagItem;
+                <a asp-action="Index"
+                   asp-route-category="@currentCategory"
+                   asp-route-search="@currentSearch"
+                   asp-route-tag="@nextTag"
+                   asp-route-sort="@currentSort"
+                   class="badge rounded-pill text-decoration-none px-3 py-2 @(currentTag == tagItem ? "bg-primary text-white" : "bg-light text-dark border")">
+                    #@tagItem
+                </a>
+            }
+        </div>
+    </div>
+</section>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <p class="mb-0 text-muted">
+        Showing <strong>@Model.Count()</strong> @(Model.Count() == 1 ? "spot" : "spots")
+        @if (!string.IsNullOrEmpty(currentCategory))
+        {
+            <span>in <strong>@currentCategory</strong></span>
+        }
+        @if (!string.IsNullOrEmpty(currentTag))
+        {
+            <span>tagged <strong>#@currentTag</strong></span>
+        }
+    </p>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="border rounded-4 p-5 text-center bg-light">
+        <h3 class="h5 fw-bold">No matching hangout spots found</h3>
+        <p class="text-muted mb-3">Try removing an amenity tag or resetting your search filters.</p>
+        <a asp-action="Index" class="btn btn-dark">Clear All Filters</a>
+    </div>
+}
+else
+{
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+        @foreach (var item in Model)
+        {
+            var statusBadge = item.OfficialStatus switch
+            {
+                "Maluwag" => "bg-success",
+                "Moderate" => "bg-warning text-dark",
+                "Full" => "bg-danger",
+                _ => "bg-secondary"
+            };
+
+            var reviewCount = item.Reviews?.Count ?? 0;
+            var avgRating = reviewCount > 0 ? item.Reviews!.Average(r => r.Rating) : 0;
+            var latestPulse = item.CrowdPulses?
+                .OrderByDescending(p => p.CheckedInAt)
+                .FirstOrDefault();
+
+            var tags = (item.VibeTags ?? string.Empty)
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+            <div class="col">
+                <div class="card h-100 border rounded-4 shadow-sm directory-card">
+                    <div class="card-body d-flex flex-column p-4">
+                        <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+                            <span class="badge bg-light text-dark border">@item.Category</span>
+                            <span class="badge @statusBadge px-3 py-2">@item.OfficialStatus</span>
+                        </div>
+
+                        <h2 class="h4 card-title fw-bold mb-1">
+                            <a asp-action="Details" asp-route-id="@item.VenueID" class="text-decoration-none text-dark stretched-link-title">
+                                @item.VenueName
+                            </a>
+                        </h2>
+                        <p class="text-muted small mb-3">@item.Address</p>
+
+                        <div class="d-flex align-items-center gap-3 small mb-3">
+                            <span>
+                                <strong>@(reviewCount > 0 ? $"{avgRating:0.0} / 5" : "No ratings")</strong>
+                                <span class="text-muted">(@reviewCount)</span>
+                            </span>
+                            @if (latestPulse is not null)
+                            {
+                                <span class="text-muted">•</span>
+                                <span class="text-muted">
+                                    Pulse: <strong>@latestPulse.CrowdLevel</strong>
+                                </span>
+                            }
+                        </div>
+
+                        @if (tags.Length > 0)
+                        {
+                            <div class="d-flex flex-wrap gap-1 mb-4">
+                                @foreach (var t in tags)
+                                {
+                                    <span class="badge rounded-pill bg-light text-secondary border fw-normal">
+                                        @t
+                                    </span>
+                                }
+                            </div>
+                        }
+
+                        <div class="mt-auto pt-3 border-top d-flex justify-content-between align-items-center">
+                            <a asp-action="Details" asp-route-id="@item.VenueID" class="btn btn-sm btn-dark px-3">
+                                Explore Spot
+                            </a>
+
+                            <div class="d-flex align-items-center gap-2">
+                                @if (User.Identity?.IsAuthenticated == true)
+                                {
+                                    <form asp-controller="SpotLists" asp-action="Create" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="VenueID" value="@item.VenueID" />
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary">Save</button>
+                                    </form>
+                                }
+
+                                @if (User.IsInRole("VenueOwner") && item.OwnerID == User.GetUserId())
+                                {
+                                    <a asp-action="Edit" asp-route-id="@item.VenueID" class="btn btn-sm btn-outline-dark">Edit</a>
+                                    <a asp-action="Delete" asp-route-id="@item.VenueID" class="btn btn-sm btn-outline-danger">Delete</a>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
