@@ -4,61 +4,72 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - Tambayan</title>
-    <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/Tambayan.styles.css" asp-append-version="true" />
 </head>
-<body>
+<body class="bg-light text-dark d-flex flex-column min-vh-100">
     <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3"> 
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">Tambayan</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
+        <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom sticky-top py-3">
+            <div class="container">
+                <a class="navbar-brand fw-bold fs-4 tracking-tight" asp-controller="Venues" asp-action="Index">
+                    Tambayan<span class="text-muted fw-normal fs-6 ms-2">Directory</span>
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    @if (User.Identity?.IsAuthenticated == true)
-                    {
-                        <span>Hello, @User.Identity.Name!</span>
-                        <form asp-controller="Account" asp-action="Logout" method="post" style="display:inline;">
-                            @Html.AntiForgeryToken()
-                            <button type="submit">Log Out</button>
-                        </form>
-                    }
-                    else
-                    {
-                        <a asp-controller="Account" asp-action="Login">Log In</a>
-                        <span> | </span>
-                        <a asp-controller="Account" asp-action="Register">Register</a>
-                    }
-                    <ul class="navbar-nav flex-grow-1">
+                <div class="collapse navbar-collapse" id="mainNav">
+                    <ul class="navbar-nav me-auto mb-2 mb-lg-0">
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
+                            <a class="nav-link fw-medium" asp-controller="Venues" asp-action="Index">Explore Spots</a>
                         </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li>
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link fw-medium" asp-controller="SpotLists" asp-action="Index">Saved Spots</a>
+                            </li>
+                        }
+                        @if (User.IsInRole("VenueOwner"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link fw-medium" asp-controller="Venues" asp-action="Create">+ Submit Spot</a>
+                            </li>
+                        }
                     </ul>
+
+                    <div class="d-flex align-items-center gap-3">
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <span class="badge rounded-pill bg-light text-dark border px-3 py-2">
+                                @User.Identity.Name
+                            </span>
+                            <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm btn-outline-dark rounded-pill px-3">Log Out</button>
+                            </form>
+                        }
+                        else
+                        {
+                            <a asp-controller="Account" asp-action="Login" class="btn btn-sm btn-outline-dark rounded-pill px-3">Log In</a>
+                            <a asp-controller="Account" asp-action="Register" class="btn btn-sm btn-dark rounded-pill px-3">Join Community</a>
+                        }
+                    </div>
                 </div>
             </div>
         </nav>
     </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
-    </div>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - Tambayan - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+    <main role="main" class="container py-4 flex-grow-1">
+        @RenderBody()
+    </main>
+
+    <footer class="bg-white border-top py-4 mt-5 text-muted small">
+        <div class="container d-flex justify-content-between">
+            <span>Tambayan — Crowd-Verified Hangout &amp; Study Spot Directory</span>
+            <span>Built with ASP.NET Core MVC</span>
         </div>
     </footer>
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="~/js/site.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

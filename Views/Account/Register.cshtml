@@ -1,33 +1,50 @@
 ﻿@{
-    ViewData["Title"] = "Register - Tambayan";
+    ViewData["Title"] = "Join Tambayan";
 }
 
-<h2>Create Account</h2>
+<div class="row justify-content-center py-4">
+    <div class="col-md-6 col-lg-5">
+        <div class="card border rounded-4 shadow-sm">
+            <div class="card-body p-4 p-md-5">
+                <span class="badge bg-dark mb-2">COMMUNITY ACCOUNT</span>
+                <h1 class="h3 fw-bold mb-1">Create your account</h1>
+                <p class="text-muted small mb-4">Join as a Scout to discover spots or as a Venue Owner to list yours.</p>
 
-<div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                <form asp-action="Register" method="post">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
 
-<form asp-action="Register" method="post">
-    @Html.AntiForgeryToken()
-    <div>
-        <label for="fullName">Full Name</label>
-        <input id="fullName" name="fullName" type="text" required />
-    </div>
-    <div>
-        <label for="email">Email</label>
-        <input id="email" name="email" type="email" required />
-    </div>
-    <div>
-        <label for="password">Password</label>
-        <input id="password" name="password" type="password" required />
-    </div>
-    <div>
-        <label for="role">Account Role</label>
-        <select id="role" name="role">
-            <option value="Visitor">Visitor / Scout</option>
-            <option value="VenueOwner">Venue Owner</option>
-        </select>
-    </div>
-    <button type="submit">Register</button>
-</form>
+                    <div class="mb-3">
+                        <label for="fullName" class="form-label fw-semibold">Full Name / Display Name</label>
+                        <input type="text" id="fullName" name="fullName" class="form-control" placeholder="e.g., Juan Dela Cruz" required />
+                    </div>
 
-<p>Already have an account? <a asp-action="Login">Log in</a></p>
+                    <div class="mb-3">
+                        <label for="email" class="form-label fw-semibold">Email Address</label>
+                        <input type="email" id="email" name="email" class="form-control" placeholder="name@example.com" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="password" class="form-label fw-semibold">Password</label>
+                        <input type="password" id="password" name="password" class="form-control" required />
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="role" class="form-label fw-semibold">Account Role</label>
+                        <select id="role" name="role" class="form-select" required>
+                            <option value="Visitor" selected>Visitor / Scout (Explore, Crowd Pulse, Q&amp;A, Reviews)</option>
+                            <option value="VenueOwner">Venue Owner (Submit &amp; Manage Hangout Spots)</option>
+                        </select>
+                        <div class="form-text">Choose Venue Owner if you are listing a cafe, study hub, or tambayan.</div>
+                    </div>
+
+                    <button type="submit" class="btn btn-dark w-100 py-2">Create Account</button>
+                </form>
+
+                <p class="text-center small text-muted mt-4 mb-0">
+                    Already have an account? <a asp-action="Login" class="text-dark fw-semibold">Log in</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>

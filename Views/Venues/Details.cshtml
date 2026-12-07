@@ -3,117 +3,271 @@
 
 @{
     ViewData["Title"] = Model.VenueName;
-}
-
-<h2>@Model.VenueName</h2>
-<p><strong>Category:</strong> @Model.Category | <strong>Address:</strong> @Model.Address</p>
-<p><strong>Official Status:</strong> @Model.OfficialStatus | <strong>Vibe Tags:</strong> @Model.VibeTags</p>
-
-@if (User.IsInRole("VenueOwner") && Model.OwnerID == User.GetUserId())
-{
-    <form asp-action="UpdateStatus" method="post">
-        @Html.AntiForgeryToken()
-        <input type="hidden" name="id" value="@Model.VenueID" />
-        <label for="officialStatus">Update Official Status:</label>
-        <select id="officialStatus" name="officialStatus">
-            <option value="Maluwag">Maluwag</option>
-            <option value="Moderate">Moderate</option>
-            <option value="Full">Full</option>
-        </select>
-        <button type="submit">Update Status</button>
-    </form>
-}
-
-<hr />
-
-<h3>Live Crowd Pulse Check-In</h3>
-@if (User.Identity?.IsAuthenticated == true)
-{
-    <form asp-controller="CrowdPulses" asp-action="Create" method="post">
-        @Html.AntiForgeryToken()
-        <input type="hidden" name="VenueID" value="@Model.VenueID" />
-        <select name="CrowdLevel">
-            <option value="Maluwag">Maluwag</option>
-            <option value="Moderate">Moderate</option>
-            <option value="Full">Full</option>
-        </select>
-        <input type="text" name="VibeNote" placeholder="Optional crowd/seat note..." />
-        <button type="submit">Check In</button>
-    </form>
-}
-<ul>
-    @foreach (var pulse in Model.CrowdPulses)
+    var statusBadge = Model.OfficialStatus switch
     {
-        <li><strong>@pulse.CrowdLevel</strong> — @pulse.VibeNote (@pulse.CheckedInAt.ToLocalTime())</li>
-    }
-</ul>
+        "Maluwag" => "bg-success",
+        "Moderate" => "bg-warning text-dark",
+        "Full" => "bg-danger",
+        _ => "bg-secondary"
+    };
 
-<hr />
-
-<h3>Ask the Tambay (Q&amp;A)</h3>
-@if (User.Identity?.IsAuthenticated == true)
-{
-    <form asp-controller="VenueQuestions" asp-action="Create" method="post">
-        @Html.AntiForgeryToken()
-        <input type="hidden" name="VenueID" value="@Model.VenueID" />
-        <input type="text" name="QuestionText" placeholder="Ask about Wi-Fi, outlets, seating..." required />
-        <button type="submit">Ask Question</button>
-    </form>
+    var reviews = Model.Reviews?.OrderByDescending(r => r.VisitDate).ToList() ?? [];
+    var pulses = Model.CrowdPulses?.OrderByDescending(p => p.CheckedInAt).ToList() ?? [];
+    var questions = Model.Questions?.OrderByDescending(q => q.QuestionID).ToList() ?? [];
+    var avgRating = reviews.Count > 0 ? reviews.Average(r => r.Rating) : 0;
+    var tags = (Model.VibeTags ?? string.Empty)
+        .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 }
-<ul>
-    @foreach (var q in Model.Questions)
-    {
-        <li>
-            <strong>Q:</strong> @q.QuestionText
-            @if (!string.IsNullOrWhiteSpace(q.AnswerText))
-            {
-                <div><strong>A:</strong> @q.AnswerText</div>
-            }
-            else if (User.Identity?.IsAuthenticated == true)
-            {
-                <form asp-controller="VenueQuestions" asp-action="Answer" method="post">
-                    @Html.AntiForgeryToken()
-                    <input type="hidden" name="id" value="@q.QuestionID" />
-                    <input type="text" name="answerText" placeholder="Write answer..." required />
-                    <button type="submit">Reply</button>
-                </form>
-            }
-        </li>
-    }
-</ul>
 
-<hr />
+<div class="mb-3">
+    <a asp-action="Index" class="text-decoration-none text-muted small">&larr; Back to Directory</a>
+</div>
 
-<h3>Visit Logs &amp; Reviews</h3>
-@if (User.Identity?.IsAuthenticated == true)
-{
-    <form asp-controller="VenueReviews" asp-action="Create" method="post">
-        @Html.AntiForgeryToken()
-        <input type="hidden" name="VenueID" value="@Model.VenueID" />
-        <label for="Rating">Rating (1-5):</label>
-        <input id="Rating" name="Rating" type="number" min="1" max="5" value="5" required />
-        <input name="Comment" type="text" placeholder="Share your visit log..." />
-        <button type="submit">Post Review</button>
-    </form>
-}
-<ul>
-    @foreach (var rev in Model.Reviews)
-    {
-        <li><strong>@rev.Rating / 5</strong> — @rev.Comment (@rev.VisitDate.ToLocalTime())</li>
-    }
-</ul>
+<div class="row g-4">
+    <!-- LEFT COLUMN: Spot Profile, Q&A, and Reviews -->
+    <div class="col-lg-8">
+        <!-- Hero Spot Card -->
+        <div class="card border rounded-4 shadow-sm mb-4">
+            <div class="card-body p-4 p-md-5">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge bg-light text-dark border px-3 py-2">@Model.Category</span>
+                        <span class="badge @statusBadge px-3 py-2">Official Status: @Model.OfficialStatus</span>
+                    </div>
+                    <span class="small text-muted">
+                        <strong>@(reviews.Count > 0 ? $"{avgRating:0.0} / 5" : "Unrated")</strong> (@reviews.Count reviews)
+                    </span>
+                </div>
 
-<hr />
+                <h1 class="display-6 fw-bold mb-2">@Model.VenueName</h1>
+                <p class="text-muted fs-6 mb-3">@Model.Address</p>
 
-<h3>Save to Curated Spot List</h3>
-@if (User.Identity?.IsAuthenticated == true)
-{
-    <form asp-controller="SpotLists" asp-action="Create" method="post">
-        @Html.AntiForgeryToken()
-        <input type="hidden" name="VenueID" value="@Model.VenueID" />
-        <input name="ListTitle" type="text" placeholder="e.g., Quiet Study Spots" required />
-        <input name="Notes" type="text" placeholder="Notes..." />
-        <button type="submit">Add to List</button>
-    </form>
-}
-<p><a asp-controller="SpotLists" asp-action="Index">View My Curated Spot Lists</a></p>
+                @if (tags.Length > 0)
+                {
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        @foreach (var tag in tags)
+                        {
+                            <a asp-action="Index" asp-route-tag="@tag" class="badge rounded-pill bg-light text-dark border text-decoration-none px-3 py-2">
+                                #@tag
+                            </a>
+                        }
+                    </div>
+                }
+
+                @if (User.IsInRole("VenueOwner") && Model.OwnerID == User.GetUserId())
+                {
+                    <div class="pt-3 mt-3 border-top d-flex gap-2">
+                        <a asp-action="Edit" asp-route-id="@Model.VenueID" class="btn btn-sm btn-outline-dark rounded-pill px-3">Edit Spot Details</a>
+                        <a asp-action="Delete" asp-route-id="@Model.VenueID" class="btn btn-sm btn-outline-danger rounded-pill px-3">Delete Spot</a>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Ask the Tambay Q&A Board -->
+        <div class="card border rounded-4 shadow-sm mb-4">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="h5 fw-bold mb-0">Ask the Tambay (Community Q&amp;A)</h2>
+                    <span class="badge rounded-pill bg-light text-dark border">+1 ScoutPoint per answer</span>
+                </div>
+
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <form asp-controller="VenueQuestions" asp-action="Create" method="post" class="mb-4">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="VenueID" value="@Model.VenueID" />
+                        <div class="input-group">
+                            <input type="text" name="QuestionText" class="form-control" placeholder="Ask about WiFi speed, outlet availability, noise level..." required />
+                            <button type="submit" class="btn btn-dark">Ask Question</button>
+                        </div>
+                    </form>
+                }
+                else
+                {
+                    <p class="small text-muted mb-4">
+                        <a asp-controller="Account" asp-action="Login">Log in</a> to ask or answer community questions.
+                    </p>
+                }
+
+                @if (questions.Count == 0)
+                {
+                    <p class="text-muted small mb-0">No questions asked yet. Be the first to ask about this spot!</p>
+                }
+                else
+                {
+                    <div class="d-flex flex-column gap-3">
+                        @foreach (var q in questions)
+                        {
+                            <div class="p-3 rounded-3 bg-light border">
+                                <p class="fw-semibold mb-2">Q: @q.QuestionText</p>
+                                @if (!string.IsNullOrWhiteSpace(q.AnswerText))
+                                {
+                                    <p class="mb-0 text-dark small ps-3 border-start border-2 border-dark">
+                                        <strong>Answer:</strong> @q.AnswerText
+                                    </p>
+                                }
+                                else if (User.Identity?.IsAuthenticated == true)
+                                {
+                                    <form asp-controller="VenueQuestions" asp-action="Answer" method="post" class="mt-2">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@q.QuestionID" />
+                                        <div class="input-group input-group-sm">
+                                            <input type="text" name="answerText" class="form-control" placeholder="Help the community and earn +1 ScoutPoint..." required />
+                                            <button type="submit" class="btn btn-outline-dark">Post Answer</button>
+                                        </div>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-white text-muted border">Unanswered</span>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Visit Logs & Reviews -->
+        <div class="card border rounded-4 shadow-sm">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="h5 fw-bold mb-0">Visit Logs &amp; Reviews (@reviews.Count)</h2>
+                    <span class="badge rounded-pill bg-light text-dark border">+1 ScoutPoint per review</span>
+                </div>
+
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <form asp-controller="VenueReviews" asp-action="Create" method="post" class="p-3 rounded-3 bg-light border mb-4">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="VenueID" value="@Model.VenueID" />
+                        <div class="row g-2 mb-2">
+                            <div class="col-sm-4">
+                                <select name="Rating" class="form-select" required>
+                                    <option value="5">5 / 5 — Great Spot</option>
+                                    <option value="4">4 / 5 — Solid</option>
+                                    <option value="3">3 / 5 — Okay</option>
+                                    <option value="2">2 / 5 — Needs Work</option>
+                                    <option value="1">1 / 5 — Skip</option>
+                                </select>
+                            </div>
+                            <div class="col-sm-8">
+                                <input type="text" name="Comment" class="form-control" placeholder="Share your study/hangout experience..." required />
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-sm btn-dark">Submit Review</button>
+                    </form>
+                }
+
+                @if (reviews.Count == 0)
+                {
+                    <p class="text-muted small mb-0">No visit reviews yet.</p>
+                }
+                else
+                {
+                    <div class="d-flex flex-column gap-3">
+                        @foreach (var rev in reviews)
+                        {
+                            <div class="border-bottom pb-3">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <span class="badge bg-dark">Rating: @rev.Rating / 5</span>
+                                    <span class="text-muted small">@rev.VisitDate.ToString("MMM dd, yyyy")</span>
+                                </div>
+                                <p class="mb-0 small">@rev.Comment</p>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- RIGHT COLUMN: Live Crowd Pulse, Owner Status, & Save -->
+    <div class="col-lg-4">
+        <!-- Save to Spot List -->
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <div class="card border rounded-4 shadow-sm mb-4">
+                <div class="card-body p-4">
+                    <h3 class="h6 fw-bold mb-2">Bookmark This Spot</h3>
+                    <p class="small text-muted mb-3">Save to your personal collection for quick access later.</p>
+                    <form asp-controller="SpotLists" asp-action="Create" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="VenueID" value="@Model.VenueID" />
+                        <input type="text" name="ListName" class="form-control form-control-sm mb-2" placeholder="List name (e.g., Exam Week Spots)" value="My Favorites" required />
+                        <button type="submit" class="btn btn-outline-dark w-100">Save to Spot List</button>
+                    </form>
+                </div>
+            </div>
+        }
+
+        <!-- Venue Owner Status Control (Owner Only) -->
+        @if (User.IsInRole("VenueOwner") && Model.OwnerID == User.GetUserId())
+        {
+            <div class="card border-dark rounded-4 shadow-sm mb-4">
+                <div class="card-body p-4">
+                    <span class="badge bg-dark mb-2">OWNER CONTROLS</span>
+                    <h3 class="h6 fw-bold mb-3">Update Official Crowd Status</h3>
+                    <form asp-action="UpdateStatus" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@Model.VenueID" />
+                        <select name="officialStatus" class="form-select mb-2">
+                            <option value="Maluwag" selected="@(Model.OfficialStatus == "Maluwag")">Maluwag (Plenty of Seats)</option>
+                            <option value="Moderate" selected="@(Model.OfficialStatus == "Moderate")">Moderate (Steady Crowd)</option>
+                            <option value="Full" selected="@(Model.OfficialStatus == "Full")">Full (At Capacity)</option>
+                        </select>
+                        <button type="submit" class="btn btn-dark w-100">Update Official Status</button>
+                    </form>
+                </div>
+            </div>
+        }
+
+        <!-- Live Crowd Pulse Check-in -->
+        <div class="card border rounded-4 shadow-sm">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h3 class="h6 fw-bold mb-0">Live Crowd Pulse</h3>
+                    <span class="badge rounded-pill bg-light text-dark border">+1 ScoutPoint</span>
+                </div>
+                <p class="small text-muted mb-3">Here right now? Report the current crowd level.</p>
+
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <form asp-controller="CrowdPulses" asp-action="Create" method="post" class="mb-4">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="VenueID" value="@Model.VenueID" />
+                        <select name="CrowdLevel" class="form-select mb-2" required>
+                            <option value="Maluwag">Maluwag — Easy to find seats</option>
+                            <option value="Moderate">Moderate — Some seats left</option>
+                            <option value="Full">Full — Packed / Waiting</option>
+                        </select>
+                        <button type="submit" class="btn btn-dark w-100">Check In Crowd Pulse</button>
+                    </form>
+                }
+                else
+                {
+                    <p class="small text-muted mb-3"><a asp-controller="Account" asp-action="Login">Log in</a> to report live crowd status.</p>
+                }
+
+                <h4 class="small fw-bold text-uppercase text-muted mb-2">Recent Check-Ins</h4>
+                @if (pulses.Count == 0)
+                {
+                    <p class="small text-muted mb-0">No crowd check-ins recorded yet.</p>
+                }
+                else
+                {
+                    <ul class="list-group list-group-flush small">
+                        @foreach (var pulse in pulses.Take(5))
+                        {
+                            <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                                <span class="fw-semibold">@pulse.CrowdLevel</span>
+                                <span class="text-muted">@pulse.CheckedInAt.ToString("MMM dd, h:mm tt")</span>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    </div>
+</div>
