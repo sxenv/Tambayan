@@ -1,22 +1,33 @@
 ﻿@{
     ViewData["Title"] = "Log In - Tambayan";
 }
+<div class="row justify-content-center py-4">
+    <div class="col-md-6 col-lg-5">
+        <div class="card border rounded-4 shadow-sm">
+            <div class="card-body p-4 p-md-5">
+                <h1 class="h3 fw-bold mb-1">Welcome Back</h1>
+                <p class="text-muted small mb-4">Sign in to post crowd pulses, Q&amp;A answers, and reviews.</p>
 
-<h2>Log In</h2>
+                <form asp-action="Login" method="post">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
 
-<div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Email</label>
+                        <input type="email" name="email" class="form-control" required />
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold">Password</label>
+                        <input type="password" name="password" class="form-control" required />
+                    </div>
 
-<form asp-action="Login" method="post">
-    @Html.AntiForgeryToken()
-    <div>
-        <label for="email">Email</label>
-        <input id="email" name="email" type="email" required />
+                    <button type="submit" class="btn btn-dark w-100 py-2">Log In</button>
+                </form>
+
+                <p class="text-center small text-muted mt-4 mb-0">
+                    New to Tambayan? <a asp-action="Register" class="text-dark fw-semibold">Create an account</a>
+                </p>
+            </div>
+        </div>
     </div>
-    <div>
-        <label for="password">Password</label>
-        <input id="password" name="password" type="password" required />
-    </div>
-    <button type="submit">Log In</button>
-</form>
-
-<p>New to Tambayan? <a asp-action="Register">Create an account</a></p>
+</div>
