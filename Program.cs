@@ -4,7 +4,7 @@ using Tambayan.Data;
 using Tambayan.Services;
 
 var builder = WebApplication.CreateBuilder(args);
-
+//hi
 // 1. Register MVC, EF Core, Authentication, Authorization, and Domain Services
 builder.Services.AddControllersWithViews();
 
