@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261205140216_InitialCreate";
+    public override string LastMigrationId => "20261212091204_AddOwnershipClaims";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -60,6 +60,69 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("VenueID");
 
                 b.ToTable("CrowdPulses");
+            });
+
+        modelBuilder.Entity("Tambayan.Models.OwnershipClaim", b =>
+            {
+                var claimID = b.Property<int>("ClaimID")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(claimID);
+
+                b.Property<string>("BusinessName")
+                    .IsRequired()
+                    .HasMaxLength(150)
+                    .HasColumnType("nvarchar(150)");
+
+                b.Property<string>("Notes")
+                    .HasMaxLength(500)
+                    .HasColumnType("nvarchar(500)");
+
+                b.Property<string>("OriginalFileName")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
+                b.Property<string>("ProofFileName")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.Property<string>("ProofType")
+                    .IsRequired()
+                    .HasMaxLength(60)
+                    .HasColumnType("nvarchar(60)");
+
+                b.Property<string>("ReviewNote")
+                    .HasMaxLength(500)
+                    .HasColumnType("nvarchar(500)");
+
+                b.Property<DateTime?>("ReviewedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<int?>("ReviewedByID")
+                    .HasColumnType("int");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)");
+
+                b.Property<DateTime>("SubmittedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<int>("UserID")
+                    .HasColumnType("int");
+
+                b.Property<int>("VenueID")
+                    .HasColumnType("int");
+
+                b.HasKey("ClaimID");
+
+                b.HasIndex("VenueID");
+
+                b.ToTable("OwnershipClaim");
             });
 
         modelBuilder.Entity("Tambayan.Models.SpotList", b =>
@@ -153,10 +216,16 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(60)
                     .HasColumnType("nvarchar(60)");
 
+                b.Property<bool>("IsOwnerVerified")
+                    .HasColumnType("bit");
+
                 b.Property<string>("OfficialStatus")
                     .IsRequired()
                     .HasMaxLength(30)
                     .HasColumnType("nvarchar(30)");
+
+                b.Property<DateTime>("OfficialStatusUpdatedAt")
+                    .HasColumnType("datetime2");
 
                 b.Property<int>("OwnerID")
                     .HasColumnType("int");
@@ -267,6 +336,17 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Venue");
             });
 
+        modelBuilder.Entity("Tambayan.Models.OwnershipClaim", b =>
+            {
+                b.HasOne("Tambayan.Models.Venue", "Venue")
+                    .WithMany("OwnershipClaims")
+                    .HasForeignKey("VenueID")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Venue");
+            });
+
         modelBuilder.Entity("Tambayan.Models.SpotList", b =>
             {
                 b.HasOne("Tambayan.Models.User", "User")
@@ -351,6 +431,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("Tambayan.Models.Venue", b =>
             {
                 b.Navigation("CrowdPulses");
+
+                b.Navigation("OwnershipClaims");
 
                 b.Navigation("Questions");
 
