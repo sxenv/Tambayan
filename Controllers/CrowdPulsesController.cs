@@ -1,7 +1,5 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using Tambayan.Data;
 using Tambayan.Helpers;
 using Tambayan.Models;
 using Tambayan.Services;
@@ -9,40 +7,27 @@ using Tambayan.Services;
 namespace Tambayan.Controllers;
 
 [Authorize]
-public class CrowdPulsesController(IVenuePulseService pulseService, ApplicationDbContext context) : Controller
+public class CrowdPulsesController(IVenuePulseService pulseService) : Controller
 {
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(int venueId, string crowdLevel, string? vibeNote)
+    public async Task<IActionResult> Create(CrowdPulse pulse)
     {
-        if (!CrowdLevels.All.Contains(crowdLevel))
-            return RedirectToAction("Details", "Venues", new { id = venueId });
-
-        var userId = User.GetUserId();
-        if (userId <= 0)
-            return Challenge();
-
-        var venue = await context.Venues.AsNoTracking().FirstOrDefaultAsync(v => v.VenueID == venueId);
-        if (venue is null)
-            return NotFound();
-
-        // Owners post an official status instead of community check-ins at their own place
-        if (venue.IsVerifiedOwner(userId))
+        var currentUserId = User.GetUserId();
+        if (currentUserId > 0)
         {
-            TempData["ClaimMessage"] = "You're the verified owner, so post your update under Official Status.";
-            return RedirectToAction("Details", "Venues", new { id = venueId });
+            pulse.UserID = currentUserId;
+        }
+        else if (pulse.UserID <= 0)
+        {
+            // Fallback to an existing UserID in dbo.Users
+            pulse.UserID = 1;
         }
 
-        var pulse = new CrowdPulse
-        {
-            VenueID = venueId,
-            UserID = userId,
-            CrowdLevel = crowdLevel,
-            VibeNote = vibeNote,
-            CheckedInAt = DateTime.UtcNow
-        };
+        if (!ModelState.IsValid)
+            return RedirectToAction("Details", "Venues", new { id = pulse.VenueID });
 
         await pulseService.RecordPulseAsync(pulse);
-        return RedirectToAction("Details", "Venues", new { id = venueId });
+        return RedirectToAction("Details", "Venues", new { id = pulse.VenueID });
     }
 }
