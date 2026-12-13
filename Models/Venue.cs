@@ -21,12 +21,6 @@ public class Venue
     [Required, StringLength(30)]
     public string OfficialStatus { get; set; } = "Maluwag"; // Maluwag, Moderate, Full
 
-    public DateTime OfficialStatusUpdatedAt { get; set; } = DateTime.UtcNow;
-    public bool IsOwnerVerified { get; set; }   // true once an admin approves a claim
-    public ICollection<OwnershipClaim> OwnershipClaims { get; set; } = [];
-
-    public bool IsVerifiedOwner(int userId) => IsOwnerVerified && userId > 0 && OwnerID == userId;
-
     [StringLength(200)]
     public string? VibeTags { get; set; } // e.g., Wi-Fi, Outlets, Quiet
 

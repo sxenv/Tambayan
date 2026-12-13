@@ -1,0 +1,104 @@
+@using Tambayan.Helpers
+@model Tambayan.Models.FriendsPageViewModel
+
+@{
+    ViewData["Title"] = "Friends";
+    var returnUrl = Url.Action("Index", "Friends") ?? "/Friends";
+}
+
+<section class="p-4 p-md-5 mb-4 rounded-4 border bg-white shadow-sm">
+    <span class="badge bg-dark mb-2">COMMUNITY</span>
+    <h1 class="display-6 fw-bold mb-1">Friends</h1>
+    <p class="text-muted mb-0">Find people on their profile page and tap <strong>Add friend</strong>.</p>
+</section>
+
+@if (TempData["FriendMessage"] is string ok)
+{
+    <div class="alert alert-success rounded-4">@ok</div>
+}
+@if (TempData["FriendError"] is string err)
+{
+    <div class="alert alert-danger rounded-4">@err</div>
+}
+
+<h2 class="h5 fw-bold mb-3">Requests for you <span class="badge bg-dark">@Model.Incoming.Count</span></h2>
+@if (!Model.Incoming.Any())
+{
+    <p class="text-muted mb-4">No pending requests.</p>
+}
+else
+{
+    <div class="list-group rounded-4 shadow-sm mb-4">
+        @foreach (var p in Model.Incoming)
+        {
+            <div class="list-group-item d-flex align-items-center gap-3 flex-wrap">
+                <partial name="_Avatar" model="new AvatarViewModel { AvatarUrl = p.AvatarUrl, UserID = p.UserID, Name = p.FullName, Size = 44 }" />
+                <a asp-controller="Profile" asp-action="Index" asp-route-id="@p.UserID" class="fw-semibold text-dark text-decoration-none flex-grow-1">@p.FullName</a>
+                <form asp-action="Accept" method="post" class="d-inline">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@p.FriendshipID" />
+                    <input type="hidden" name="returnUrl" value="@returnUrl" />
+                    <button type="submit" class="btn btn-sm btn-dark rounded-pill px-3">Accept</button>
+                </form>
+                <form asp-action="Remove" method="post" class="d-inline">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@p.FriendshipID" />
+                    <input type="hidden" name="returnUrl" value="@returnUrl" />
+                    <button type="submit" class="btn btn-sm btn-outline-secondary rounded-pill px-3">Decline</button>
+                </form>
+            </div>
+        }
+    </div>
+}
+
+<h2 class="h5 fw-bold mb-3">My friends <span class="badge bg-dark">@Model.Friends.Count</span></h2>
+@if (!Model.Friends.Any())
+{
+    <p class="text-muted mb-4">No friends yet.</p>
+}
+else
+{
+    <div class="list-group rounded-4 shadow-sm mb-4">
+        @foreach (var p in Model.Friends)
+        {
+            <div class="list-group-item d-flex align-items-center gap-3 flex-wrap">
+                <partial name="_Avatar" model="new AvatarViewModel { AvatarUrl = p.AvatarUrl, UserID = p.UserID, Name = p.FullName, Size = 44 }" />
+                <div class="flex-grow-1">
+                    <a asp-controller="Profile" asp-action="Index" asp-route-id="@p.UserID" class="fw-semibold text-dark text-decoration-none">@p.FullName</a>
+                    <div class="small text-muted">Friends since @p.Since.ToString("MMM yyyy")@(string.IsNullOrWhiteSpace(p.Country) ? "" : " · " + p.Country)</div>
+                </div>
+                <form asp-action="Remove" method="post" class="d-inline" onsubmit="return confirm('Remove this friend?');">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@p.FriendshipID" />
+                    <input type="hidden" name="returnUrl" value="@returnUrl" />
+                    <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3">Unfriend</button>
+                </form>
+            </div>
+        }
+    </div>
+}
+
+<h2 class="h5 fw-bold mb-3">Sent requests <span class="badge bg-dark">@Model.Outgoing.Count</span></h2>
+@if (!Model.Outgoing.Any())
+{
+    <p class="text-muted mb-4">You have no outgoing requests.</p>
+}
+else
+{
+    <div class="list-group rounded-4 shadow-sm mb-4">
+        @foreach (var p in Model.Outgoing)
+        {
+            <div class="list-group-item d-flex align-items-center gap-3 flex-wrap">
+                <partial name="_Avatar" model="new AvatarViewModel { AvatarUrl = p.AvatarUrl, UserID = p.UserID, Name = p.FullName, Size = 44 }" />
+                <a asp-controller="Profile" asp-action="Index" asp-route-id="@p.UserID" class="fw-semibold text-dark text-decoration-none flex-grow-1">@p.FullName</a>
+                <span class="badge bg-light text-dark border">Pending</span>
+                <form asp-action="Remove" method="post" class="d-inline">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@p.FriendshipID" />
+                    <input type="hidden" name="returnUrl" value="@returnUrl" />
+                    <button type="submit" class="btn btn-sm btn-outline-secondary rounded-pill px-3">Cancel</button>
+                </form>
+            </div>
+        }
+    </div>
+}
