@@ -147,7 +147,7 @@ public class VenuesController(ApplicationDbContext context) : Controller
             .Include(v => v.Reviews.OrderByDescending(r => r.VisitDate))
             .Include(v => v.Questions.OrderByDescending(q => q.QuestionID))
             .FirstOrDefaultAsync(v => v.VenueID == id);
-
+0
         if (venue is null)
             return NotFound();
 
