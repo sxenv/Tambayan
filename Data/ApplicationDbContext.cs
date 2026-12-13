@@ -12,6 +12,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<VenueReview> VenueReviews => Set<VenueReview>();
     public DbSet<VenueQuestion> VenueQuestions => Set<VenueQuestion>();
     public DbSet<SpotList> SpotLists => Set<SpotList>();
+    public DbSet<PlaceEntry> PlaceEntries => Set<PlaceEntry>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -91,6 +92,24 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             .HasOne(sl => sl.Venue)
             .WithMany(v => v.SpotLists)
             .HasForeignKey(sl => sl.VenueID)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<PlaceEntry>().HasKey(p => p.PlaceEntryID);
+
+        modelBuilder.Entity<PlaceEntry>()
+            .HasIndex(p => new { p.UserID, p.VenueID, p.ListType })
+            .IsUnique();
+
+        modelBuilder.Entity<PlaceEntry>()
+            .HasOne(p => p.User)
+            .WithMany(u => u.PlaceEntries)
+            .HasForeignKey(p => p.UserID)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<PlaceEntry>()
+            .HasOne(p => p.Venue)
+            .WithMany()
+            .HasForeignKey(p => p.VenueID)
             .OnDelete(DeleteBehavior.Cascade);
     }
 }
