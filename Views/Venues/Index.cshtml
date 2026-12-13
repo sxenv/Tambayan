@@ -3,13 +3,65 @@
 
 @{
     ViewData["Title"] = "Tambayan — Hangout & Study Spot Directory";
-    var currentSearch = ViewData["CurrentSearch"]?.ToString() ?? string.Empty;
-    var currentCategory = ViewData["CurrentCategory"]?.ToString() ?? string.Empty;
-    var currentTag = ViewData["CurrentTag"]?.ToString() ?? string.Empty;
-    var currentSort = ViewData["CurrentSort"]?.ToString() ?? "recent";
 
-    string[] categories = ["Cafe", "Study Hub", "Tambayan", "Co-Working", "Food Spot"];
-    string[] quickTags = ["WiFi", "Sockets", "Aircon", "Budget", "Group Study", "Late Night", "Quiet"];
+    var currentSearch = ViewData["CurrentSearch"]?.ToString()
+        ?? Context.Request.Query["search"].ToString();
+    var currentSort = ViewData["CurrentSort"]?.ToString()
+        ?? (string.IsNullOrWhiteSpace(Context.Request.Query["sort"]) ? "recent" : Context.Request.Query["sort"].ToString());
+
+    var rawCategories = (ViewData["CurrentCategories"] as IEnumerable<string>)?.ToList()
+        ?? Context.Request.Query["categories"]
+            .SelectMany(v => (v ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            .ToList();
+
+    if (rawCategories.Count == 0 && ViewData["CurrentCategory"] is not null)
+    {
+        rawCategories.AddRange(ViewData["CurrentCategory"]!.ToString()!
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+    }
+
+    var rawTags = (ViewData["CurrentTags"] as IEnumerable<string>)?.ToList()
+        ?? Context.Request.Query["tags"]
+            .SelectMany(v => (v ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            .ToList();
+
+    if (rawTags.Count == 0 && ViewData["CurrentTag"] is not null)
+    {
+        rawTags.AddRange(ViewData["CurrentTag"]!.ToString()!
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+    }
+
+    var selectedCategories = rawCategories.ToHashSet(StringComparer.OrdinalIgnoreCase);
+    var selectedTags = rawTags.ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+    string[] categories =
+    [
+        "Cafe",
+        "Study Hub",
+        "Tambayan",
+        "Co-Working",
+        "Food Spot",
+        "Library Area",
+        "Outdoor"
+    ];
+
+    string[] quickTags =
+    [
+        "WiFi",
+        "Sockets",
+        "Aircon",
+        "Budget",
+        "Group Study",
+        "Late Night",
+        "Quiet",
+        "Parking",
+        "Pet Friendly",
+        "Aesthetic",
+        "Cozy",
+        "24Hrs",
+        "CRAvailable",
+        "Board Games"
+    ];
 }
 
 <section class="p-4 p-md-5 mb-4 rounded-4 border bg-white shadow-sm">
@@ -21,32 +73,17 @@
                 Real-time crowd status, outlets &amp; WiFi tags, student reviews, and community Q&amp;A.
             </p>
         </div>
-
         @if (User.Identity?.IsAuthenticated == true)
         {
             <a asp-action="Create" class="btn btn-dark btn-lg px-4">+ Submit a Spot</a>
         }
     </div>
 
-    <form asp-action="Index" method="get" class="row g-2">
-        <input type="hidden" name="tag" value="@currentTag" />
-        <div class="col-lg-5">
-            <input type="text"
-                   name="search"
-                   value="@currentSearch"
-                   class="form-control form-control-lg"
-                   placeholder="Search spot name, street, or vibe..." />
+    <form id="venueFilterForm" asp-action="Index" method="get" class="row g-2">
+        <div class="col-lg-6">
+            <input type="text" name="search" value="@currentSearch" class="form-control form-control-lg" placeholder="Search spot name, street, or vibe..." />
         </div>
-        <div class="col-md-4 col-lg-3">
-            <select name="category" class="form-select form-select-lg">
-                <option value="">All Categories</option>
-                @foreach (var cat in categories)
-                {
-                    <option value="@cat" selected="@(currentCategory == cat)">@cat</option>
-                }
-            </select>
-        </div>
-        <div class="col-md-4 col-lg-2">
+        <div class="col-md-6 col-lg-3">
             <select name="sort" class="form-select form-select-lg">
                 <option value="recent" selected="@(currentSort == "recent")">Latest Update</option>
                 <option value="maluwag" selected="@(currentSort == "maluwag")">Maluwag First</option>
@@ -54,67 +91,74 @@
                 <option value="name" selected="@(currentSort == "name")">A – Z</option>
             </select>
         </div>
-        <div class="col-md-4 col-lg-2 d-flex gap-2">
+        <div class="col-md-6 col-lg-3 d-flex gap-2">
             <button type="submit" class="btn btn-dark btn-lg w-100">Search</button>
             <a asp-action="Index" class="btn btn-outline-secondary btn-lg">Reset</a>
         </div>
+
+        <div id="hiddenFilterInputs">
+            @foreach (var c in selectedCategories)
+            {
+                <input type="hidden" name="categories" value="@c" data-filter-hidden="category" />
+            }
+            @foreach (var t in selectedTags)
+            {
+                <input type="hidden" name="tags" value="@t" data-filter-hidden="tag" />
+            }
+        </div>
+
+        <hr class="my-3" />
+
+        <div class="col-12 mb-2">
+            <span class="small fw-semibold text-uppercase text-muted me-2">Categories:</span>
+            <div class="d-inline-flex flex-wrap gap-2" id="categoryPillGroup">
+                <button type="button"
+                        id="allCategoriesBtn"
+                        class="btn btn-sm rounded-pill @(selectedCategories.Count == 0 ? "btn-dark" : "btn-outline-dark")">
+                    All
+                </button>
+
+                @foreach (var cat in categories)
+                {
+                    var isActive = selectedCategories.Contains(cat);
+                    <button type="button"
+                            data-category="@cat"
+                            aria-pressed="@(isActive ? "true" : "false")"
+                            class="btn btn-sm rounded-pill category-pill @(isActive ? "btn-dark" : "btn-outline-dark")">
+                        @cat
+                    </button>
+                }
+            </div>
+        </div>
+
+        <div class="col-12">
+            <span class="small fw-semibold text-uppercase text-muted me-2">Amenities &amp; Vibes:</span>
+            <div class="d-inline-flex flex-wrap gap-2" id="tagPillGroup">
+                @foreach (var tagItem in quickTags)
+                {
+                    var isActive = selectedTags.Contains(tagItem);
+                    <button type="button"
+                            data-tag="@tagItem"
+                            aria-pressed="@(isActive ? "true" : "false")"
+                            class="btn btn-sm rounded-pill px-3 tag-pill @(isActive ? "btn-primary text-white" : "btn-light text-dark border")">
+                        #@tagItem.ToLowerInvariant()
+                    </button>
+                }
+            </div>
+        </div>
     </form>
-
-    <hr class="my-3" />
-
-    <div class="mb-2">
-        <span class="small fw-semibold text-uppercase text-muted me-2">Categories:</span>
-        <div class="d-inline-flex flex-wrap gap-2">
-            <a asp-action="Index"
-               asp-route-search="@currentSearch"
-               asp-route-tag="@currentTag"
-               asp-route-sort="@currentSort"
-               class="btn btn-sm rounded-pill @(string.IsNullOrEmpty(currentCategory) ? "btn-dark" : "btn-outline-dark")">
-                All
-            </a>
-            @foreach (var cat in categories)
-            {
-                <a asp-action="Index"
-                   asp-route-category="@cat"
-                   asp-route-search="@currentSearch"
-                   asp-route-tag="@currentTag"
-                   asp-route-sort="@currentSort"
-                   class="btn btn-sm rounded-pill @(currentCategory == cat ? "btn-dark" : "btn-outline-dark")">
-                    @cat
-                </a>
-            }
-        </div>
-    </div>
-
-    <div>
-        <span class="small fw-semibold text-uppercase text-muted me-2">Amenities &amp; Vibes:</span>
-        <div class="d-inline-flex flex-wrap gap-2">
-            @foreach (var tagItem in quickTags)
-            {
-                var nextTag = currentTag == tagItem ? string.Empty : tagItem;
-                <a asp-action="Index"
-                   asp-route-category="@currentCategory"
-                   asp-route-search="@currentSearch"
-                   asp-route-tag="@nextTag"
-                   asp-route-sort="@currentSort"
-                   class="badge rounded-pill text-decoration-none px-3 py-2 @(currentTag == tagItem ? "bg-primary text-white" : "bg-light text-dark border")">
-                    #@tagItem
-                </a>
-            }
-        </div>
-    </div>
 </section>
 
 <div class="d-flex justify-content-between align-items-center mb-3">
     <p class="mb-0 text-muted">
         Showing <strong>@Model.Count()</strong> @(Model.Count() == 1 ? "spot" : "spots")
-        @if (!string.IsNullOrEmpty(currentCategory))
+        @if (selectedCategories.Count > 0)
         {
-            <span>in <strong>@currentCategory</strong></span>
+            <span>in <strong>@string.Join(", ", selectedCategories)</strong></span>
         }
-        @if (!string.IsNullOrEmpty(currentTag))
+        @if (selectedTags.Count > 0)
         {
-            <span>tagged <strong>#@currentTag</strong></span>
+            <span>tagged <strong>@string.Join(", ", selectedTags.Select(t => $"#{t}"))</strong></span>
         }
     </p>
 </div>
@@ -139,13 +183,11 @@ else
                 "Full" => "bg-danger",
                 _ => "bg-secondary"
             };
-
             var reviewCount = item.Reviews?.Count ?? 0;
             var avgRating = reviewCount > 0 ? item.Reviews!.Average(r => r.Rating) : 0;
             var latestPulse = item.CrowdPulses?
                 .OrderByDescending(p => p.CheckedInAt)
                 .FirstOrDefault();
-
             var tags = (item.VibeTags ?? string.Empty)
                 .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
@@ -194,7 +236,6 @@ else
                             <a asp-action="Details" asp-route-id="@item.VenueID" class="btn btn-sm btn-dark px-3">
                                 Explore Spot
                             </a>
-
                             <div class="d-flex align-items-center gap-2">
                                 @if (User.Identity?.IsAuthenticated == true)
                                 {
@@ -204,7 +245,6 @@ else
                                         <button type="submit" class="btn btn-sm btn-outline-secondary">Save</button>
                                     </form>
                                 }
-
                                 @if (User.IsInRole("VenueOwner") && item.OwnerID == User.GetUserId())
                                 {
                                     <a asp-action="Edit" asp-route-id="@item.VenueID" class="btn btn-sm btn-outline-dark">Edit</a>
@@ -218,3 +258,101 @@ else
         }
     </div>
 }
+
+<script>
+    (function () {
+        const form = document.getElementById('venueFilterForm');
+        const hiddenContainer = document.getElementById('hiddenFilterInputs');
+        const allCategoriesBtn = document.getElementById('allCategoriesBtn');
+        const categoryPills = Array.from(document.querySelectorAll('.category-pill'));
+        const tagPills = Array.from(document.querySelectorAll('.tag-pill'));
+
+        const activeCategories = new Set(
+            categoryPills.filter(btn => btn.getAttribute('aria-pressed') === 'true').map(btn => btn.dataset.category)
+        );
+        const activeTags = new Set(
+            tagPills.filter(btn => btn.getAttribute('aria-pressed') === 'true').map(btn => btn.dataset.tag)
+        );
+
+        function renderPillStyles() {
+            const hasCategories = activeCategories.size > 0;
+            if (allCategoriesBtn) {
+                allCategoriesBtn.classList.toggle('btn-dark', !hasCategories);
+                allCategoriesBtn.classList.toggle('btn-outline-dark', hasCategories);
+            }
+
+            categoryPills.forEach(btn => {
+                const isActive = activeCategories.has(btn.dataset.category);
+                btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+                btn.classList.toggle('btn-dark', isActive);
+                btn.classList.toggle('btn-outline-dark', !isActive);
+            });
+
+            tagPills.forEach(btn => {
+                const isActive = activeTags.has(btn.dataset.tag);
+                btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+                btn.classList.toggle('btn-primary', isActive);
+                btn.classList.toggle('text-white', isActive);
+                btn.classList.toggle('btn-light', !isActive);
+                btn.classList.toggle('text-dark', !isActive);
+                btn.classList.toggle('border', !isActive);
+            });
+        }
+
+        function syncHiddenInputsAndSubmit() {
+            hiddenContainer.innerHTML = '';
+
+            activeCategories.forEach(cat => {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'categories';
+                input.value = cat;
+                hiddenContainer.appendChild(input);
+            });
+
+            activeTags.forEach(tag => {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'tags';
+                input.value = tag;
+                hiddenContainer.appendChild(input);
+            });
+
+            renderPillStyles();
+            form.submit();
+        }
+
+        if (allCategoriesBtn) {
+            allCategoriesBtn.addEventListener('click', () => {
+                activeCategories.clear();
+                syncHiddenInputsAndSubmit();
+            });
+        }
+
+        categoryPills.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const val = btn.dataset.category;
+                if (activeCategories.has(val)) {
+                    activeCategories.delete(val);
+                } else {
+                    activeCategories.add(val);
+                }
+                syncHiddenInputsAndSubmit();
+            });
+        });
+
+        tagPills.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const val = btn.dataset.tag;
+                if (activeTags.has(val)) {
+                    activeTags.delete(val);
+                } else {
+                    activeTags.add(val);
+                }
+                syncHiddenInputsAndSubmit();
+            });
+        });
+
+        renderPillStyles();
+    })();
+</script>
