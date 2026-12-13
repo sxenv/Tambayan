@@ -56,11 +56,9 @@ public class VenuesController(ApplicationDbContext context) : Controller
         return View(venues);
     }
 
-    // ... Index, Details, Create ...
-
     // GET: /Venues/Create
     [HttpGet]
-    [Authorize(Roles = "Visitor,VenueOwner")]
+    [Authorize]
     public IActionResult Create()
     {
         return View();
@@ -68,12 +66,19 @@ public class VenuesController(ApplicationDbContext context) : Controller
 
     // POST: /Venues/Create
     [HttpPost]
-    [Authorize(Roles = "Visitor,VenueOwner")]
+    [Authorize]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(Venue venue)
     {
         var currentUserId = User.GetUserId();
-        venue.OwnerID = currentUserId > 0 ? currentUserId : 1;
+        if (currentUserId <= 0)
+            return Challenge();
+
+        // OwnerID is only "who added it" until an admin approves an ownership claim.
+        // These are set by the server so nobody can fake them from the form.
+        venue.OwnerID = currentUserId;
+        venue.IsOwnerVerified = false;
+        venue.OfficialStatusUpdatedAt = default;
 
         if (!ModelState.IsValid)
             return View(venue);
@@ -81,7 +86,7 @@ public class VenuesController(ApplicationDbContext context) : Controller
         venue.UpdatedAt = DateTime.UtcNow;
         context.Venues.Add(venue);
 
-        if (User.IsInRole("Visitor") && currentUserId > 0)
+        if (currentUserId > 0)
         {
             var submitter = await context.Users.FindAsync(currentUserId);
             if (submitter is not null)
@@ -93,6 +98,7 @@ public class VenuesController(ApplicationDbContext context) : Controller
         await context.SaveChangesAsync();
         return RedirectToAction(nameof(Index));
     }
+
     // GET: Venues/Details/5
     public async Task<IActionResult> Details(int? id)
     {
@@ -106,11 +112,46 @@ public class VenuesController(ApplicationDbContext context) : Controller
             .Include(v => v.Questions.OrderByDescending(q => q.QuestionID))
             .FirstOrDefaultAsync(v => v.VenueID == id);
 
-        return venue is null ? NotFound() : View(venue);
+        if (venue is null)
+            return NotFound();
+
+        // Separate query so the "last hour" count isn't limited by the Take(10) above
+        var cutoff = DateTime.UtcNow.AddMinutes(-60);
+        var recentPulses = await context.Set<CrowdPulse>()
+            .AsNoTracking()
+            .Where(p => p.VenueID == venue.VenueID && p.CheckedInAt >= cutoff)
+            .ToListAsync();
+
+        ViewBag.Community = CommunityPulseSummary.Build(recentPulses);
+
+        var userId = User.GetUserId();
+        ViewBag.HasPendingClaim = userId > 0 && await context.Set<OwnershipClaim>()
+            .AnyAsync(c => c.VenueID == venue.VenueID && c.UserID == userId && c.Status == "Pending");
+
+        return View(venue);
     }
 
+    // GET: Venues/Edit/5  (verified owner only)
+    [HttpGet]
+    [Authorize]
+    public async Task<IActionResult> Edit(int? id)
+    {
+        if (id is null)
+            return NotFound();
+
+        var venue = await context.Venues.AsNoTracking().FirstOrDefaultAsync(v => v.VenueID == id);
+        if (venue is null)
+            return NotFound();
+
+        if (!venue.IsVerifiedOwner(User.GetUserId()))
+            return Forbid();
+
+        return View(venue);
+    }
+
+    // POST: Venues/Edit/5
     [HttpPost]
-    [Authorize(Roles = "VenueOwner")]
+    [Authorize]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, Venue venue)
     {
@@ -121,7 +162,7 @@ public class VenuesController(ApplicationDbContext context) : Controller
         if (existingVenue is null)
             return NotFound();
 
-        if (existingVenue.OwnerID != User.GetUserId())
+        if (!existingVenue.IsVerifiedOwner(User.GetUserId()))
             return Forbid();
 
         if (!ModelState.IsValid)
@@ -130,7 +171,14 @@ public class VenuesController(ApplicationDbContext context) : Controller
         existingVenue.VenueName = venue.VenueName;
         existingVenue.Category = venue.Category;
         existingVenue.Address = venue.Address;
-        existingVenue.OfficialStatus = venue.OfficialStatus;
+
+        // Only restamp the time when the status really changes
+        if (existingVenue.OfficialStatus != venue.OfficialStatus)
+        {
+            existingVenue.OfficialStatus = venue.OfficialStatus;
+            existingVenue.OfficialStatusUpdatedAt = DateTime.UtcNow;
+        }
+
         existingVenue.VibeTags = venue.VibeTags;
         existingVenue.UpdatedAt = DateTime.UtcNow;
 
@@ -138,39 +186,44 @@ public class VenuesController(ApplicationDbContext context) : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    // POST: Venues/UpdateStatus  (verified owner's official crowd status)
     [HttpPost]
-    [Authorize(Roles = "VenueOwner")]
+    [Authorize]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UpdateStatus(int id, string officialStatus)
     {
+        if (!CrowdLevels.All.Contains(officialStatus))
+            return BadRequest();
+
         var venue = await context.Venues.FindAsync(id);
         if (venue is null)
             return NotFound();
 
-        if (venue.OwnerID != User.GetUserId())
+        if (!venue.IsVerifiedOwner(User.GetUserId()))
             return Forbid();
 
         venue.OfficialStatus = officialStatus;
+        venue.OfficialStatusUpdatedAt = DateTime.UtcNow;
         venue.UpdatedAt = DateTime.UtcNow;
         await context.SaveChangesAsync();
         return RedirectToAction(nameof(Details), new { id = venue.VenueID });
     }
 
-    [Authorize(Roles = "VenueOwner")]
+    [Authorize]
     public async Task<IActionResult> Delete(int id)
     {
         var venue = await context.Venues.AsNoTracking().FirstOrDefaultAsync(v => v.VenueID == id);
         if (venue is null)
             return NotFound();
 
-        if (venue.OwnerID != User.GetUserId())
+        if (!venue.IsVerifiedOwner(User.GetUserId()))
             return Forbid();
 
         return View(venue);
     }
 
     [HttpPost, ActionName("Delete")]
-    [Authorize(Roles = "VenueOwner")]
+    [Authorize]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
@@ -178,7 +231,7 @@ public class VenuesController(ApplicationDbContext context) : Controller
         if (venue is null)
             return NotFound();
 
-        if (venue.OwnerID != User.GetUserId())
+        if (!venue.IsVerifiedOwner(User.GetUserId()))
             return Forbid();
 
         context.Venues.Remove(venue);
