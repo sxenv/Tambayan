@@ -1,0 +1,14 @@
+﻿@model Tambayan.Models.Venue
+
+@{
+    ViewData["Title"] = "Delete Venue";
+}
+
+<h2>Delete Venue</h2>
+<p>Are you sure you want to delete <strong>@Model.VenueName</strong>?</p>
+
+<form asp-action="Delete" asp-route-id="@Model.VenueID" method="post">
+    @Html.AntiForgeryToken()
+    <button type="submit">Confirm Delete</button>
+    <a asp-action="Index">Cancel</a>
+</form>
