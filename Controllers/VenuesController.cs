@@ -95,6 +95,19 @@ public class VenuesController(ApplicationDbContext context) : Controller
         return View(venues);
     }
 
+    [HttpGet]
+    public IActionResult Explore()
+    {
+        return View();
+    }
+
+    [HttpGet]
+    public IActionResult Contribute()
+    {
+        return View();
+    }
+
+
     // GET: /Venues/Create
     [HttpGet]
     [Authorize]
