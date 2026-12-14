@@ -29,6 +29,15 @@
                         <input type="password" id="password" name="password" class="form-control" required />
                     </div>
 
+                    <div class="mb-4">
+                        <label for="role" class="form-label fw-semibold">Account Role</label>
+                        <select id="role" name="role" class="form-select" required>
+                            <option value="Visitor" selected>Visitor / Scout (Explore, Crowd Pulse, Q&amp;A, Reviews)</option>
+                            <option value="VenueOwner">Venue Owner (Submit &amp; Manage Hangout Spots)</option>
+                        </select>
+                        <div class="form-text">Choose Venue Owner if you are listing a cafe, study hub, or tambayan.</div>
+                    </div>
+
                     <button type="submit" class="btn btn-dark w-100 py-2">Create Account</button>
                 </form>
 
