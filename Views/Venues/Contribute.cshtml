@@ -1,0 +1,163 @@
+﻿@{
+    ViewData["Title"] = "Contributing Guide";
+}
+
+<!-- HERO / CONTRIBUTING GUIDE -->
+<section class="py-5 text-center border-bottom mb-5">
+    <div class="mx-auto" style="max-width: 720px;">
+        <p class="text-uppercase fw-semibold small text-danger mb-2">CONTRIBUTING GUIDE</p>
+        <h1 class="display-4 fw-bold mb-3">Help build the best hangout guide on Tambayan</h1>
+        <p class="text-muted fs-5 mb-0">
+            Tambayan is community-driven. Anyone can add places, suggest updates, share real-time crowd status, and help keep our directory accurate.
+        </p>
+    </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="mb-5">
+    <div class="text-center mb-4">
+        <h2 class="h2 fw-bold">How it works</h2>
+    </div>
+
+    <div class="row row-cols-1 row-cols-md-3 g-4">
+        <div class="col">
+            <div class="card h-100 border rounded-4 p-4 shadow-sm">
+                <span class="text-uppercase small fw-semibold text-muted mb-2">STEP 01</span>
+                <h3 class="h4 fw-bold mb-2">Submit a new spot</h3>
+                <p class="text-muted mb-3">
+                    Know a cafe, study hub, tambayan, or spot that isn't in our directory yet? Use the Add a Place form to submit it. Fill in the details you know—name, category, address, crowd status, and vibe tags.
+                </p>
+                <div class="mt-auto">
+                    <a asp-action="Create" class="text-decoration-none fw-semibold text-danger">Add a Place →</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col">
+            <div class="card h-100 border rounded-4 p-4 shadow-sm">
+                <span class="text-uppercase small fw-semibold text-muted mb-2">STEP 02</span>
+                <h3 class="h4 fw-bold mb-2">Wait for review</h3>
+                <p class="text-muted mb-0">
+                    Every submission goes through a quick check to verify accuracy, keep details consistent, and prevent duplicate listings.
+                </p>
+            </div>
+        </div>
+
+        <div class="col">
+            <div class="card h-100 border rounded-4 p-4 shadow-sm">
+                <span class="text-uppercase small fw-semibold text-muted mb-2">STEP 03</span>
+                <h3 class="h4 fw-bold mb-2">It goes live</h3>
+                <p class="text-muted mb-0">
+                    Once live, the spot appears in the directory and becomes searchable by category, crowd status, and amenities &amp; vibes for students and barkadas.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- WAYS TO CONTRIBUTE -->
+<section class="mb-5">
+    <div class="text-center mb-4">
+        <h2 class="h2 fw-bold">Ways to contribute</h2>
+        <p class="text-muted mb-0">There are several ways you can help improve the directory.</p>
+    </div>
+
+    <div class="row row-cols-1 row-cols-md-2 g-4">
+        <div class="col">
+            <div class="card h-100 border rounded-4 p-4 shadow-sm">
+                <h3 class="h4 fw-bold mb-2">Add a new place</h3>
+                <p class="text-muted mb-3">
+                    Submit a hangout or study spot that isn't in our directory yet. You'll need at least the spot name, category, address, and relevant vibe or amenity tags.
+                </p>
+                <div class="mt-auto">
+                    <a asp-action="Create" class="text-decoration-none fw-semibold text-danger">Add a Place →</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col">
+            <div class="card h-100 border rounded-4 p-4 shadow-sm">
+                <h3 class="h4 fw-bold mb-2">Suggest an edit</h3>
+                <p class="text-muted mb-3">
+                    See outdated status info, a wrong address, or missing amenities? Visit any spot's page to check details, post a crowd pulse, or update a listing you manage.
+                </p>
+                <div class="mt-auto">
+                    <a asp-action="Index" class="text-decoration-none fw-semibold text-danger">Browse Places →</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col">
+            <div class="card h-100 border rounded-4 p-4 shadow-sm">
+                <h3 class="h4 fw-bold mb-2">Claim your business</h3>
+                <p class="text-muted mb-3">
+                    If you own or manage a place listed here, sign in with a VenueOwner account to update spot details, crowd status, and respond to the community.
+                </p>
+                <div class="mt-auto">
+                    <a asp-controller="Account" asp-action="Login" class="text-decoration-none fw-semibold text-danger">Find Your Place →</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col">
+            <div class="card h-100 border rounded-4 p-4 shadow-sm">
+                <h3 class="h4 fw-bold mb-2">Report issues</h3>
+                <p class="text-muted mb-3">
+                    Found a spot that's permanently closed, has incorrect information, or shouldn't be listed? Let the team know on GitHub.
+                </p>
+                <div class="mt-auto">
+                    <a href="https://github.com/sxenv/Tambayan/issues" target="_blank" rel="noopener noreferrer" class="text-decoration-none fw-semibold text-danger">Report on GitHub →</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- CONTRIBUTION GUIDELINES -->
+<section class="mb-5">
+    <div class="text-center mb-4">
+        <h2 class="h2 fw-bold">Contribution guidelines</h2>
+        <p class="text-muted mb-0">A few simple rules to keep the directory high quality.</p>
+    </div>
+
+    <div class="mx-auto d-flex flex-column gap-3" style="max-width: 820px;">
+        <div class="border rounded-4 p-3 px-4 bg-white shadow-sm">
+            ✓ Only submit real, active hangout or study spots with accurate location details.
+        </div>
+        <div class="border rounded-4 p-3 px-4 bg-white shadow-sm">
+            ✓ Provide accurate, up-to-date information. Double-check addresses, categories, and crowd status.
+        </div>
+        <div class="border rounded-4 p-3 px-4 bg-white shadow-sm">
+            ✓ Write descriptions and reviews that are helpful and factual, not promotional or exaggerated.
+        </div>
+        <div class="border rounded-4 p-3 px-4 bg-white shadow-sm">
+            ✓ Tag amenities and vibes honestly (such as WiFi, sockets, aircon, parking, pet friendly, cozy, or board games).
+        </div>
+        <div class="border rounded-4 p-3 px-4 bg-white shadow-sm">
+            ✓ One submission per place. Check the directory first to avoid duplicates.
+        </div>
+        <div class="border rounded-4 p-3 px-4 bg-white shadow-sm">
+            ✓ Be respectful. This is a community resource—keep it useful for everyone.
+        </div>
+    </div>
+</section>
+
+<!-- FOR DEVELOPERS -->
+<section class="mb-5">
+    <div class="border rounded-4 p-5 text-center bg-white shadow-sm mx-auto" style="max-width: 820px;">
+        <h2 class="h3 fw-bold mb-2">For developers</h2>
+        <p class="text-muted mb-4">
+            Tambayan is open source. If you want to contribute to the codebase itself—fix bugs, add features, or improve the platform—check out the repository on GitHub.
+        </p>
+        <a href="https://github.com/sxenv/Tambayan" target="_blank" rel="noopener noreferrer" class="btn btn-outline-dark rounded-pill px-4 py-2">
+            View on GitHub →
+        </a>
+    </div>
+</section>
+
+<!-- READY TO CONTRIBUTE -->
+<section class="py-4 text-center">
+    <h2 class="h2 fw-bold mb-2">Ready to contribute?</h2>
+    <p class="text-muted mb-4">The easiest way to get started is to add a place you know and love.</p>
+    <a asp-action="Create" class="btn btn-danger rounded-pill px-4 py-2 fw-semibold">+ Add a Place</a>
+</section>

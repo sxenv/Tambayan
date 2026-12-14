@@ -1,4 +1,4 @@
-﻿@model IEnumerable<Tambayan.Models.SpotList>
+@model IEnumerable<Tambayan.Models.SpotList>
 
 @{
     ViewData["Title"] = "My Saved Spot Lists";
@@ -9,6 +9,19 @@
     <h1 class="display-6 fw-bold mb-1">My Saved Tambayan Spots</h1>
     <p class="text-muted mb-0">Your bookmarked cafes, study hubs, and hangout places.</p>
 </section>
+
+@if (TempData["SaveSuccess"] is string okMsg)
+{
+    <div class="alert alert-success rounded-4" role="alert">@okMsg</div>
+}
+@if (TempData["SaveInfo"] is string infoMsg)
+{
+    <div class="alert alert-info rounded-4" role="alert">@infoMsg</div>
+}
+@if (TempData["SaveError"] is string errMsg)
+{
+    <div class="alert alert-danger rounded-4" role="alert">@errMsg</div>
+}
 
 @if (!Model.Any())
 {
