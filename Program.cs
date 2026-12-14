@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Identity;
+using Tambayan.Models;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 using Tambayan.Data;
@@ -42,5 +44,32 @@ app.UseAuthorization();
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Venues}/{action=Index}/{id?}");
+
+// Creates the first admin account from configuration (if it doesn't exist yet)
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
+    if (app.Environment.IsDevelopment())
+        db.Database.Migrate();   // dev only: creates/updates the local database
+
+    var adminEmail = app.Configuration["SeedAdmin:Email"];
+    var adminPassword = app.Configuration["SeedAdmin:Password"];
+
+    if (!string.IsNullOrWhiteSpace(adminEmail) &&
+        !string.IsNullOrWhiteSpace(adminPassword) &&
+        !db.Users.Any(u => u.Email == adminEmail))
+    {
+        var admin = new User
+        {
+            FullName = "Tambayan Admin",
+            Email = adminEmail,
+            Role = Roles.Admin
+        };
+        admin.PasswordHash = new PasswordHasher<User>().HashPassword(admin, adminPassword);
+        db.Users.Add(admin);
+        db.SaveChanges();
+    }
+}
 
 app.Run();
