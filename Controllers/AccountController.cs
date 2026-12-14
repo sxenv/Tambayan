@@ -1,11 +1,10 @@
-﻿using Microsoft.AspNetCore.Authentication;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using System.Data;
-using System.Security.Claims;
 using Tambayan.Data;
 using Tambayan.Models;
 
@@ -72,7 +71,7 @@ public class AccountController(ApplicationDbContext context) : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Register(string fullName, string email, string password)
+    public async Task<IActionResult> Register(string fullName, string email, string password, string role)
     {
         if (string.IsNullOrWhiteSpace(fullName) || string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
         {
@@ -88,7 +87,7 @@ public class AccountController(ApplicationDbContext context) : Controller
             return View();
         }
 
-        var allowedRole = "Visitor";   
+        var allowedRole = role == "VenueOwner" ? "VenueOwner" : "Visitor";
 
         var user = new User
         {

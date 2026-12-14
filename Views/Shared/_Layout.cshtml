@@ -39,6 +39,9 @@
                             <li class="nav-item">
                                 <a class="nav-link nav-pill-link" asp-controller="SpotLists" asp-action="Index">Saved Spots</a>
                             </li>
+                                                        <li class="nav-item">
+                                <a class="nav-link nav-pill-link" asp-controller="Friends" asp-action="Index">Friends</a>
+                            </li>
                         }
                     </ul>
 
@@ -48,9 +51,7 @@
                             <a asp-controller="Venues" asp-action="Create" class="btn btn-sm btn-outline-dark rounded-pill px-3">
                                 + Add a Place
                             </a>
-                            <span class="badge rounded-pill bg-light text-dark border px-3 py-2">
-                                @User.Identity.Name
-                            </span>
+                            @await Component.InvokeAsync("ProfileBadge")
                             <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
                                 @Html.AntiForgeryToken()
                                 <button type="submit" class="btn btn-sm btn-dark rounded-pill px-3">Log Out</button>
