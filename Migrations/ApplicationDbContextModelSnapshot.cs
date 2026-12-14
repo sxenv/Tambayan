@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213145901_AddFriendships";
+    public override string LastMigrationId => "20261212091204_AddOwnershipClaims";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -62,58 +62,55 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("CrowdPulses");
             });
 
-        modelBuilder.Entity("Tambayan.Models.Friendship", b =>
+        modelBuilder.Entity("Tambayan.Models.OwnershipClaim", b =>
             {
-                var friendshipID = b.Property<int>("FriendshipID")
+                var claimID = b.Property<int>("ClaimID")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("int");
 
-                SqlServerPropertyBuilderExtensions.UseIdentityColumn(friendshipID);
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(claimID);
 
-                b.Property<int>("AddresseeID")
-                    .HasColumnType("int");
+                b.Property<string>("BusinessName")
+                    .IsRequired()
+                    .HasMaxLength(150)
+                    .HasColumnType("nvarchar(150)");
 
-                b.Property<DateTime>("CreatedAt")
+                b.Property<string>("Notes")
+                    .HasMaxLength(500)
+                    .HasColumnType("nvarchar(500)");
+
+                b.Property<string>("OriginalFileName")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
+                b.Property<string>("ProofFileName")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.Property<string>("ProofType")
+                    .IsRequired()
+                    .HasMaxLength(60)
+                    .HasColumnType("nvarchar(60)");
+
+                b.Property<string>("ReviewNote")
+                    .HasMaxLength(500)
+                    .HasColumnType("nvarchar(500)");
+
+                b.Property<DateTime?>("ReviewedAt")
                     .HasColumnType("datetime2");
 
-                b.Property<int>("RequesterID")
+                b.Property<int?>("ReviewedByID")
                     .HasColumnType("int");
 
-                b.Property<DateTime?>("RespondedAt")
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)");
+
+                b.Property<DateTime>("SubmittedAt")
                     .HasColumnType("datetime2");
-
-                b.Property<int>("Status")
-                    .HasColumnType("int");
-
-                b.HasKey("FriendshipID");
-
-                b.HasIndex("AddresseeID");
-
-                b.HasIndex("RequesterID", "AddresseeID")
-                    .IsUnique();
-
-                b.ToTable("Friendships");
-            });
-
-        modelBuilder.Entity("Tambayan.Models.PlaceEntry", b =>
-            {
-                var placeEntryID = b.Property<int>("PlaceEntryID")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("int");
-
-                SqlServerPropertyBuilderExtensions.UseIdentityColumn(placeEntryID);
-
-                b.Property<DateTime>("CreatedAt")
-                    .HasColumnType("datetime2");
-
-                b.Property<int>("ListType")
-                    .HasColumnType("int");
-
-                b.Property<int?>("Rank")
-                    .HasColumnType("int");
-
-                b.Property<int?>("Rating")
-                    .HasColumnType("int");
 
                 b.Property<int>("UserID")
                     .HasColumnType("int");
@@ -121,14 +118,11 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("VenueID")
                     .HasColumnType("int");
 
-                b.HasKey("PlaceEntryID");
+                b.HasKey("ClaimID");
 
                 b.HasIndex("VenueID");
 
-                b.HasIndex("UserID", "VenueID", "ListType")
-                    .IsUnique();
-
-                b.ToTable("PlaceEntries");
+                b.ToTable("OwnershipClaim");
             });
 
         modelBuilder.Entity("Tambayan.Models.SpotList", b =>
@@ -170,18 +164,6 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("int");
 
                 SqlServerPropertyBuilderExtensions.UseIdentityColumn(userID);
-
-                b.Property<string>("AvatarUrl")
-                    .HasMaxLength(500)
-                    .HasColumnType("nvarchar(500)");
-
-                b.Property<string>("Bio")
-                    .HasMaxLength(300)
-                    .HasColumnType("nvarchar(300)");
-
-                b.Property<string>("Country")
-                    .HasMaxLength(60)
-                    .HasColumnType("nvarchar(60)");
 
                 b.Property<DateTime>("CreatedAt")
                     .HasColumnType("datetime2");
@@ -234,10 +216,16 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(60)
                     .HasColumnType("nvarchar(60)");
 
+                b.Property<bool>("IsOwnerVerified")
+                    .HasColumnType("bit");
+
                 b.Property<string>("OfficialStatus")
                     .IsRequired()
                     .HasMaxLength(30)
                     .HasColumnType("nvarchar(30)");
+
+                b.Property<DateTime>("OfficialStatusUpdatedAt")
+                    .HasColumnType("datetime2");
 
                 b.Property<int>("OwnerID")
                     .HasColumnType("int");
@@ -348,40 +336,13 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Venue");
             });
 
-        modelBuilder.Entity("Tambayan.Models.Friendship", b =>
+        modelBuilder.Entity("Tambayan.Models.OwnershipClaim", b =>
             {
-                b.HasOne("Tambayan.Models.User", "Addressee")
-                    .WithMany()
-                    .HasForeignKey("AddresseeID")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired();
-
-                b.HasOne("Tambayan.Models.User", "Requester")
-                    .WithMany()
-                    .HasForeignKey("RequesterID")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired();
-
-                b.Navigation("Addressee");
-
-                b.Navigation("Requester");
-            });
-
-        modelBuilder.Entity("Tambayan.Models.PlaceEntry", b =>
-            {
-                b.HasOne("Tambayan.Models.User", "User")
-                    .WithMany("PlaceEntries")
-                    .HasForeignKey("UserID")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired();
-
                 b.HasOne("Tambayan.Models.Venue", "Venue")
-                    .WithMany()
+                    .WithMany("OwnershipClaims")
                     .HasForeignKey("VenueID")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
-
-                b.Navigation("User");
 
                 b.Navigation("Venue");
             });
@@ -460,8 +421,6 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.Navigation("OwnedVenues");
 
-                b.Navigation("PlaceEntries");
-
                 b.Navigation("QuestionsAsked");
 
                 b.Navigation("Reviews");
@@ -472,6 +431,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("Tambayan.Models.Venue", b =>
             {
                 b.Navigation("CrowdPulses");
+
+                b.Navigation("OwnershipClaims");
 
                 b.Navigation("Questions");
 

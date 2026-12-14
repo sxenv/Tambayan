@@ -12,8 +12,8 @@ using Tambayan.Data;
 namespace Tambayan.Migrations;
 
 [DbContext(typeof(ApplicationDbContext))]
-[Migration("20261213075251_AddProfilePlaces")]
-partial class _20261213075251_AddProfilePlaces
+[Migration("20261212091204_AddOwnershipClaims")]
+partial class _20261212091204_AddOwnershipClaims
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -60,25 +60,55 @@ partial class _20261213075251_AddProfilePlaces
                 b.ToTable("CrowdPulses");
             });
 
-        modelBuilder.Entity("Tambayan.Models.PlaceEntry", b =>
+        modelBuilder.Entity("Tambayan.Models.OwnershipClaim", b =>
             {
-                var placeEntryID = b.Property<int>("PlaceEntryID")
+                var claimID = b.Property<int>("ClaimID")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("int");
 
-                SqlServerPropertyBuilderExtensions.UseIdentityColumn(placeEntryID);
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(claimID);
 
-                b.Property<DateTime>("CreatedAt")
+                b.Property<string>("BusinessName")
+                    .IsRequired()
+                    .HasMaxLength(150)
+                    .HasColumnType("nvarchar(150)");
+
+                b.Property<string>("Notes")
+                    .HasMaxLength(500)
+                    .HasColumnType("nvarchar(500)");
+
+                b.Property<string>("OriginalFileName")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
+                b.Property<string>("ProofFileName")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.Property<string>("ProofType")
+                    .IsRequired()
+                    .HasMaxLength(60)
+                    .HasColumnType("nvarchar(60)");
+
+                b.Property<string>("ReviewNote")
+                    .HasMaxLength(500)
+                    .HasColumnType("nvarchar(500)");
+
+                b.Property<DateTime?>("ReviewedAt")
                     .HasColumnType("datetime2");
 
-                b.Property<int>("ListType")
+                b.Property<int?>("ReviewedByID")
                     .HasColumnType("int");
 
-                b.Property<int?>("Rank")
-                    .HasColumnType("int");
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)");
 
-                b.Property<int?>("Rating")
-                    .HasColumnType("int");
+                b.Property<DateTime>("SubmittedAt")
+                    .HasColumnType("datetime2");
 
                 b.Property<int>("UserID")
                     .HasColumnType("int");
@@ -86,14 +116,11 @@ partial class _20261213075251_AddProfilePlaces
                 b.Property<int>("VenueID")
                     .HasColumnType("int");
 
-                b.HasKey("PlaceEntryID");
+                b.HasKey("ClaimID");
 
                 b.HasIndex("VenueID");
 
-                b.HasIndex("UserID", "VenueID", "ListType")
-                    .IsUnique();
-
-                b.ToTable("PlaceEntries");
+                b.ToTable("OwnershipClaim");
             });
 
         modelBuilder.Entity("Tambayan.Models.SpotList", b =>
@@ -135,18 +162,6 @@ partial class _20261213075251_AddProfilePlaces
                     .HasColumnType("int");
 
                 SqlServerPropertyBuilderExtensions.UseIdentityColumn(userID);
-
-                b.Property<string>("AvatarUrl")
-                    .HasMaxLength(500)
-                    .HasColumnType("nvarchar(500)");
-
-                b.Property<string>("Bio")
-                    .HasMaxLength(300)
-                    .HasColumnType("nvarchar(300)");
-
-                b.Property<string>("Country")
-                    .HasMaxLength(60)
-                    .HasColumnType("nvarchar(60)");
 
                 b.Property<DateTime>("CreatedAt")
                     .HasColumnType("datetime2");
@@ -199,10 +214,16 @@ partial class _20261213075251_AddProfilePlaces
                     .HasMaxLength(60)
                     .HasColumnType("nvarchar(60)");
 
+                b.Property<bool>("IsOwnerVerified")
+                    .HasColumnType("bit");
+
                 b.Property<string>("OfficialStatus")
                     .IsRequired()
                     .HasMaxLength(30)
                     .HasColumnType("nvarchar(30)");
+
+                b.Property<DateTime>("OfficialStatusUpdatedAt")
+                    .HasColumnType("datetime2");
 
                 b.Property<int>("OwnerID")
                     .HasColumnType("int");
@@ -313,21 +334,13 @@ partial class _20261213075251_AddProfilePlaces
                 b.Navigation("Venue");
             });
 
-        modelBuilder.Entity("Tambayan.Models.PlaceEntry", b =>
+        modelBuilder.Entity("Tambayan.Models.OwnershipClaim", b =>
             {
-                b.HasOne("Tambayan.Models.User", "User")
-                    .WithMany("PlaceEntries")
-                    .HasForeignKey("UserID")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired();
-
                 b.HasOne("Tambayan.Models.Venue", "Venue")
-                    .WithMany()
+                    .WithMany("OwnershipClaims")
                     .HasForeignKey("VenueID")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
-
-                b.Navigation("User");
 
                 b.Navigation("Venue");
             });
@@ -406,8 +419,6 @@ partial class _20261213075251_AddProfilePlaces
 
                 b.Navigation("OwnedVenues");
 
-                b.Navigation("PlaceEntries");
-
                 b.Navigation("QuestionsAsked");
 
                 b.Navigation("Reviews");
@@ -418,6 +429,8 @@ partial class _20261213075251_AddProfilePlaces
         modelBuilder.Entity("Tambayan.Models.Venue", b =>
             {
                 b.Navigation("CrowdPulses");
+
+                b.Navigation("OwnershipClaims");
 
                 b.Navigation("Questions");
 

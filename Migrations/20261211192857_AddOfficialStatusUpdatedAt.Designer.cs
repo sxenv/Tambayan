@@ -12,8 +12,8 @@ using Tambayan.Data;
 namespace Tambayan.Migrations;
 
 [DbContext(typeof(ApplicationDbContext))]
-[Migration("20261213145901_AddFriendships")]
-partial class _20261213145901_AddFriendships
+[Migration("20261211192857_AddOfficialStatusUpdatedAt")]
+partial class _20261211192857_AddOfficialStatusUpdatedAt
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -60,75 +60,6 @@ partial class _20261213145901_AddFriendships
                 b.ToTable("CrowdPulses");
             });
 
-        modelBuilder.Entity("Tambayan.Models.Friendship", b =>
-            {
-                var friendshipID = b.Property<int>("FriendshipID")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("int");
-
-                SqlServerPropertyBuilderExtensions.UseIdentityColumn(friendshipID);
-
-                b.Property<int>("AddresseeID")
-                    .HasColumnType("int");
-
-                b.Property<DateTime>("CreatedAt")
-                    .HasColumnType("datetime2");
-
-                b.Property<int>("RequesterID")
-                    .HasColumnType("int");
-
-                b.Property<DateTime?>("RespondedAt")
-                    .HasColumnType("datetime2");
-
-                b.Property<int>("Status")
-                    .HasColumnType("int");
-
-                b.HasKey("FriendshipID");
-
-                b.HasIndex("AddresseeID");
-
-                b.HasIndex("RequesterID", "AddresseeID")
-                    .IsUnique();
-
-                b.ToTable("Friendships");
-            });
-
-        modelBuilder.Entity("Tambayan.Models.PlaceEntry", b =>
-            {
-                var placeEntryID = b.Property<int>("PlaceEntryID")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("int");
-
-                SqlServerPropertyBuilderExtensions.UseIdentityColumn(placeEntryID);
-
-                b.Property<DateTime>("CreatedAt")
-                    .HasColumnType("datetime2");
-
-                b.Property<int>("ListType")
-                    .HasColumnType("int");
-
-                b.Property<int?>("Rank")
-                    .HasColumnType("int");
-
-                b.Property<int?>("Rating")
-                    .HasColumnType("int");
-
-                b.Property<int>("UserID")
-                    .HasColumnType("int");
-
-                b.Property<int>("VenueID")
-                    .HasColumnType("int");
-
-                b.HasKey("PlaceEntryID");
-
-                b.HasIndex("VenueID");
-
-                b.HasIndex("UserID", "VenueID", "ListType")
-                    .IsUnique();
-
-                b.ToTable("PlaceEntries");
-            });
-
         modelBuilder.Entity("Tambayan.Models.SpotList", b =>
             {
                 var listID = b.Property<int>("ListID")
@@ -168,18 +99,6 @@ partial class _20261213145901_AddFriendships
                     .HasColumnType("int");
 
                 SqlServerPropertyBuilderExtensions.UseIdentityColumn(userID);
-
-                b.Property<string>("AvatarUrl")
-                    .HasMaxLength(500)
-                    .HasColumnType("nvarchar(500)");
-
-                b.Property<string>("Bio")
-                    .HasMaxLength(300)
-                    .HasColumnType("nvarchar(300)");
-
-                b.Property<string>("Country")
-                    .HasMaxLength(60)
-                    .HasColumnType("nvarchar(60)");
 
                 b.Property<DateTime>("CreatedAt")
                     .HasColumnType("datetime2");
@@ -236,6 +155,9 @@ partial class _20261213145901_AddFriendships
                     .IsRequired()
                     .HasMaxLength(30)
                     .HasColumnType("nvarchar(30)");
+
+                b.Property<DateTime>("OfficialStatusUpdatedAt")
+                    .HasColumnType("datetime2");
 
                 b.Property<int>("OwnerID")
                     .HasColumnType("int");
@@ -346,44 +268,6 @@ partial class _20261213145901_AddFriendships
                 b.Navigation("Venue");
             });
 
-        modelBuilder.Entity("Tambayan.Models.Friendship", b =>
-            {
-                b.HasOne("Tambayan.Models.User", "Addressee")
-                    .WithMany()
-                    .HasForeignKey("AddresseeID")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired();
-
-                b.HasOne("Tambayan.Models.User", "Requester")
-                    .WithMany()
-                    .HasForeignKey("RequesterID")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired();
-
-                b.Navigation("Addressee");
-
-                b.Navigation("Requester");
-            });
-
-        modelBuilder.Entity("Tambayan.Models.PlaceEntry", b =>
-            {
-                b.HasOne("Tambayan.Models.User", "User")
-                    .WithMany("PlaceEntries")
-                    .HasForeignKey("UserID")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired();
-
-                b.HasOne("Tambayan.Models.Venue", "Venue")
-                    .WithMany()
-                    .HasForeignKey("VenueID")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired();
-
-                b.Navigation("User");
-
-                b.Navigation("Venue");
-            });
-
         modelBuilder.Entity("Tambayan.Models.SpotList", b =>
             {
                 b.HasOne("Tambayan.Models.User", "User")
@@ -457,8 +341,6 @@ partial class _20261213145901_AddFriendships
                 b.Navigation("CrowdPulses");
 
                 b.Navigation("OwnedVenues");
-
-                b.Navigation("PlaceEntries");
 
                 b.Navigation("QuestionsAsked");
 

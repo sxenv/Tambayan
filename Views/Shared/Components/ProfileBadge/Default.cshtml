@@ -1,6 +1,0 @@
-@using Tambayan.Helpers
-@model Tambayan.Models.ProfileBadgeViewModel
-
-<a asp-controller="Profile" asp-action="Index" class="d-inline-flex align-items-center text-decoration-none" title="My profile" aria-label="My profile">
-    <partial name="_Avatar" model="new AvatarViewModel { AvatarUrl = Model.AvatarUrl, UserID = Model.UserID, Name = Model.FullName, Size = 40 }" />
-</a>
