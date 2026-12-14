@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Tambayan.Models;
 
 namespace Tambayan.Data;
@@ -12,8 +12,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<VenueReview> VenueReviews => Set<VenueReview>();
     public DbSet<VenueQuestion> VenueQuestions => Set<VenueQuestion>();
     public DbSet<SpotList> SpotLists => Set<SpotList>();
-    public DbSet<PlaceEntry> PlaceEntries => Set<PlaceEntry>();
-    public DbSet<Friendship> Friendships => Set<Friendship>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -93,41 +92,5 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             .WithMany(v => v.SpotLists)
             .HasForeignKey(sl => sl.VenueID)
             .OnDelete(DeleteBehavior.Cascade);
-
-        modelBuilder.Entity<PlaceEntry>().HasKey(p => p.PlaceEntryID);
-
-        modelBuilder.Entity<PlaceEntry>()
-            .HasIndex(p => new { p.UserID, p.VenueID, p.ListType })
-            .IsUnique();
-
-        modelBuilder.Entity<PlaceEntry>()
-            .HasOne(p => p.User)
-            .WithMany(u => u.PlaceEntries)
-            .HasForeignKey(p => p.UserID)
-            .OnDelete(DeleteBehavior.Restrict);
-
-        modelBuilder.Entity<PlaceEntry>()
-            .HasOne(p => p.Venue)
-            .WithMany()
-            .HasForeignKey(p => p.VenueID)
-            .OnDelete(DeleteBehavior.Cascade);
-
-                modelBuilder.Entity<Friendship>().HasKey(f => f.FriendshipID);
-
-        modelBuilder.Entity<Friendship>()
-            .HasIndex(f => new { f.RequesterID, f.AddresseeID })
-            .IsUnique();
-
-        modelBuilder.Entity<Friendship>()
-            .HasOne(f => f.Requester)
-            .WithMany()
-            .HasForeignKey(f => f.RequesterID)
-            .OnDelete(DeleteBehavior.Restrict);
-
-        modelBuilder.Entity<Friendship>()
-            .HasOne(f => f.Addressee)
-            .WithMany()
-            .HasForeignKey(f => f.AddresseeID)
-            .OnDelete(DeleteBehavior.Restrict);
     }
 }
