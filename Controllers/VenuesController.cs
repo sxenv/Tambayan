@@ -10,46 +10,12 @@ namespace Tambayan.Controllers;
 public class VenuesController(ApplicationDbContext context) : Controller
 {
     // GET: /Venues or /Venues/Index
-    public async Task<IActionResult> Index(
-        string? search,
-        List<string>? categories,
-        List<string>? tags,
-        string? category,
-        string? tag,
-        string? sort)
+    public async Task<IActionResult> Index(string? search, string? category, string? tag, string? sort)
     {
-        var selectedCategories = (categories ?? [])
-            .SelectMany(c => (c ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
-
-        if (selectedCategories.Count == 0 && !string.IsNullOrWhiteSpace(category))
-        {
-            selectedCategories = category
-                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .ToList();
-        }
-
-        var selectedTags = (tags ?? [])
-            .SelectMany(t => (t ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-            .Select(t => t.TrimStart('#'))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
-
-        if (selectedTags.Count == 0 && !string.IsNullOrWhiteSpace(tag))
-        {
-            selectedTags = tag
-                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                .Select(t => t.TrimStart('#'))
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .ToList();
-        }
-
         var query = context.Venues
             .AsNoTracking()
-.Include(v => v.Reviews.OrderByDescending(r => r.VisitDate)).ThenInclude(r => r.User)
-.Include(v => v.Questions.OrderByDescending(q => q.QuestionID)).ThenInclude(q => q.AskedByUser)
+            .Include(v => v.Reviews)
+            .Include(v => v.CrowdPulses)
             .AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(search))
@@ -61,22 +27,19 @@ public class VenuesController(ApplicationDbContext context) : Controller
                 (v.VibeTags != null && v.VibeTags.Contains(term)));
         }
 
-        if (selectedCategories.Count > 0)
+        if (!string.IsNullOrWhiteSpace(category))
         {
-            query = query.Where(v => selectedCategories.Contains(v.Category));
+            var selectedCategory = category.Trim();
+            query = query.Where(v => v.Category == selectedCategory);
         }
 
-        if (selectedTags.Count > 0)
+        if (!string.IsNullOrWhiteSpace(tag))
         {
-            foreach (var selectedTag in selectedTags)
-            {
-                var tagFilter = selectedTag;
-                query = query.Where(v => v.VibeTags != null && v.VibeTags.Contains(tagFilter));
-            }
+            var selectedTag = tag.Trim();
+            query = query.Where(v => v.VibeTags != null && v.VibeTags.Contains(selectedTag));
         }
 
-        var normalizedSort = sort?.Trim() ?? "recent";
-        query = normalizedSort switch
+        query = sort switch
         {
             "rating" => query.OrderByDescending(v => v.Reviews.Any() ? v.Reviews.Average(r => r.Rating) : 0),
             "maluwag" => query.OrderBy(v => v.OfficialStatus == "Maluwag" ? 0 : v.OfficialStatus == "Moderate" ? 1 : 2),
@@ -85,21 +48,17 @@ public class VenuesController(ApplicationDbContext context) : Controller
         };
 
         ViewData["CurrentSearch"] = search?.Trim() ?? string.Empty;
-        ViewData["CurrentCategories"] = selectedCategories;
-        ViewData["CurrentTags"] = selectedTags;
-        ViewData["CurrentCategory"] = string.Join(",", selectedCategories);
-        ViewData["CurrentTag"] = string.Join(",", selectedTags);
-        ViewData["CurrentSort"] = normalizedSort;
+        ViewData["CurrentCategory"] = category?.Trim() ?? string.Empty;
+        ViewData["CurrentTag"] = tag?.Trim() ?? string.Empty;
+        ViewData["CurrentSort"] = sort?.Trim() ?? "recent";
 
         var venues = await query.ToListAsync();
         return View(venues);
     }
 
-    // ... Index, Details, Create ...
-
     // GET: /Venues/Create
     [HttpGet]
-    [Authorize(Roles = "Visitor,VenueOwner")]
+    [Authorize]
     public IActionResult Create()
     {
         return View();
@@ -107,12 +66,19 @@ public class VenuesController(ApplicationDbContext context) : Controller
 
     // POST: /Venues/Create
     [HttpPost]
-    [Authorize(Roles = "Visitor,VenueOwner")]
+    [Authorize]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(Venue venue)
     {
         var currentUserId = User.GetUserId();
-        venue.OwnerID = currentUserId > 0 ? currentUserId : 1;
+        if (currentUserId <= 0)
+            return Challenge();
+
+        // OwnerID is only "who added it" until an admin approves an ownership claim.
+        // These are set by the server so nobody can fake them from the form.
+        venue.OwnerID = currentUserId;
+        venue.IsOwnerVerified = false;
+        venue.OfficialStatusUpdatedAt = default;
 
         if (!ModelState.IsValid)
             return View(venue);
@@ -120,7 +86,7 @@ public class VenuesController(ApplicationDbContext context) : Controller
         venue.UpdatedAt = DateTime.UtcNow;
         context.Venues.Add(venue);
 
-        if (User.IsInRole("Visitor") && currentUserId > 0)
+        if (currentUserId > 0)
         {
             var submitter = await context.Users.FindAsync(currentUserId);
             if (submitter is not null)
@@ -128,20 +94,24 @@ public class VenuesController(ApplicationDbContext context) : Controller
                 submitter.ScoutPoints += 1;
             }
         }
+
         await context.SaveChangesAsync();
         return RedirectToAction(nameof(Index));
     }
+
     // GET: Venues/Details/5
     public async Task<IActionResult> Details(int? id)
     {
-        if (id is null) return NotFound();
+        if (id is null)
+            return NotFound();
+
         var venue = await context.Venues
             .AsNoTracking()
             .Include(v => v.CrowdPulses.OrderByDescending(p => p.CheckedInAt).Take(10))
             .Include(v => v.Reviews.OrderByDescending(r => r.VisitDate))
             .Include(v => v.Questions.OrderByDescending(q => q.QuestionID))
             .FirstOrDefaultAsync(v => v.VenueID == id);
-0
+
         if (venue is null)
             return NotFound();
 
@@ -161,17 +131,38 @@ public class VenuesController(ApplicationDbContext context) : Controller
         return View(venue);
     }
 
+    // GET: Venues/Edit/5  (verified owner only)
+    [HttpGet]
+    [Authorize]
+    public async Task<IActionResult> Edit(int? id)
+    {
+        if (id is null)
+            return NotFound();
+
+        var venue = await context.Venues.AsNoTracking().FirstOrDefaultAsync(v => v.VenueID == id);
+        if (venue is null)
+            return NotFound();
+
+        if (!venue.IsVerifiedOwner(User.GetUserId()))
+            return Forbid();
+
+        return View(venue);
+    }
+
+    // POST: Venues/Edit/5
     [HttpPost]
-    [Authorize(Roles = "VenueOwner")]
+    [Authorize]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, Venue venue)
     {
-        if (id != venue.VenueID) return BadRequest();
+        if (id != venue.VenueID)
+            return BadRequest();
+
         var existingVenue = await context.Venues.FindAsync(id);
         if (existingVenue is null)
             return NotFound();
 
-        if (existingVenue.OwnerID != User.GetUserId())
+        if (!existingVenue.IsVerifiedOwner(User.GetUserId()))
             return Forbid();
 
         if (!ModelState.IsValid)
@@ -180,46 +171,59 @@ public class VenuesController(ApplicationDbContext context) : Controller
         existingVenue.VenueName = venue.VenueName;
         existingVenue.Category = venue.Category;
         existingVenue.Address = venue.Address;
-        existingVenue.OfficialStatus = venue.OfficialStatus;
+
+        // Only restamp the time when the status really changes
+        if (existingVenue.OfficialStatus != venue.OfficialStatus)
+        {
+            existingVenue.OfficialStatus = venue.OfficialStatus;
+            existingVenue.OfficialStatusUpdatedAt = DateTime.UtcNow;
+        }
+
         existingVenue.VibeTags = venue.VibeTags;
         existingVenue.UpdatedAt = DateTime.UtcNow;
+
         await context.SaveChangesAsync();
         return RedirectToAction(nameof(Index));
     }
 
+    // POST: Venues/UpdateStatus  (verified owner's official crowd status)
     [HttpPost]
-    [Authorize(Roles = "VenueOwner")]
+    [Authorize]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UpdateStatus(int id, string officialStatus)
     {
+        if (!CrowdLevels.All.Contains(officialStatus))
+            return BadRequest();
+
         var venue = await context.Venues.FindAsync(id);
         if (venue is null)
             return NotFound();
 
-        if (venue.OwnerID != User.GetUserId())
+        if (!venue.IsVerifiedOwner(User.GetUserId()))
             return Forbid();
 
         venue.OfficialStatus = officialStatus;
+        venue.OfficialStatusUpdatedAt = DateTime.UtcNow;
         venue.UpdatedAt = DateTime.UtcNow;
         await context.SaveChangesAsync();
         return RedirectToAction(nameof(Details), new { id = venue.VenueID });
     }
 
-    [Authorize(Roles = "VenueOwner")]
+    [Authorize]
     public async Task<IActionResult> Delete(int id)
     {
         var venue = await context.Venues.AsNoTracking().FirstOrDefaultAsync(v => v.VenueID == id);
         if (venue is null)
             return NotFound();
 
-        if (venue.OwnerID != User.GetUserId())
+        if (!venue.IsVerifiedOwner(User.GetUserId()))
             return Forbid();
 
         return View(venue);
     }
 
     [HttpPost, ActionName("Delete")]
-    [Authorize(Roles = "VenueOwner")]
+    [Authorize]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
@@ -227,7 +231,7 @@ public class VenuesController(ApplicationDbContext context) : Controller
         if (venue is null)
             return NotFound();
 
-        if (venue.OwnerID != User.GetUserId())
+        if (!venue.IsVerifiedOwner(User.GetUserId()))
             return Forbid();
 
         context.Venues.Remove(venue);

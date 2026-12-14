@@ -1,4 +1,5 @@
-﻿@using Tambayan.Helpers
+﻿﻿@using Tambayan.Helpers
+@using Tambayan.Models
 @model Tambayan.Models.Venue
 
 @{
@@ -17,11 +18,29 @@
     var avgRating = reviews.Count > 0 ? reviews.Average(r => r.Rating) : 0;
     var tags = (Model.VibeTags ?? string.Empty)
         .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    var isVerifiedOwner = Model.IsVerifiedOwner(User.GetUserId());
+    var hasPostedStatus = Model.IsOwnerVerified && Model.OfficialStatusUpdatedAt.Year >= 2000;
+    var community = (CommunityPulseSummary)ViewBag.Community;
+    var hasPendingClaim = (bool)ViewBag.HasPendingClaim;
+
+    string LevelText(string? level) => level switch
+    {
+        "Maluwag" => "text-success",
+        "Moderate" => "text-warning",
+        "Full" => "text-danger",
+        _ => "text-muted"
+    };
 }
 
 <div class="mb-3">
     <a asp-action="Index" class="text-decoration-none text-muted small">&larr; Back to Directory</a>
 </div>
+
+@if (TempData["ClaimMessage"] is string claimMessage)
+{
+    <div class="alert alert-info">@claimMessage</div>
+}
 
 <div class="row g-4">
     <!-- LEFT COLUMN: Spot Profile, Q&A, and Reviews -->
@@ -32,7 +51,18 @@
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                     <div class="d-flex align-items-center gap-2">
                         <span class="badge bg-light text-dark border px-3 py-2">@Model.Category</span>
-                        <span class="badge @statusBadge px-3 py-2">Official Status: @Model.OfficialStatus</span>
+                        @if (hasPostedStatus)
+                        {
+                            <span class="badge @statusBadge px-3 py-2">Official Status: @Model.OfficialStatus</span>
+                        }
+                        else if (Model.IsOwnerVerified)
+                        {
+                            <span class="badge bg-success px-3 py-2">&#10004; Verified Owner</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary px-3 py-2">Unclaimed</span>
+                        }
                     </div>
                     <span class="small text-muted">
                         <strong>@(reviews.Count > 0 ? $"{avgRating:0.0} / 5" : "Unrated")</strong> (@reviews.Count reviews)
@@ -40,10 +70,7 @@
                 </div>
 
                 <h1 class="display-6 fw-bold mb-2">@Model.VenueName</h1>
-                 <p class="fs-6 mb-3">
-                    <a href="@MapHelper.MapUrl(Model.VenueName, Model.Address)" target="_blank" rel="noopener noreferrer"
-                       class="text-muted text-decoration-underline" title="Open in Maps">@Model.Address &#8599;</a>
-                </p>
+                <p class="text-muted fs-6 mb-3">@Model.Address</p>
 
                 @if (tags.Length > 0)
                 {
@@ -57,7 +84,7 @@
                     </div>
                 }
 
-                @if (User.IsInRole("VenueOwner") && Model.OwnerID == User.GetUserId())
+                @if (isVerifiedOwner)
                 {
                     <div class="pt-3 mt-3 border-top d-flex gap-2">
                         <a asp-action="Edit" asp-route-id="@Model.VenueID" class="btn btn-sm btn-outline-dark rounded-pill px-3">Edit Spot Details</a>
@@ -103,9 +130,6 @@
                         @foreach (var q in questions)
                         {
                             <div class="p-3 rounded-3 bg-light border">
-                                <p class="small text-muted mb-1">
-                                    <a asp-controller="Profile" asp-action="Index" asp-route-id="@q.AskedByUserID" class="text-decoration-none">@(q.AskedByUser?.FullName ?? "Scout")</a> asked
-                                </p>
                                 <p class="fw-semibold mb-2">Q: @q.QuestionText</p>
                                 @if (!string.IsNullOrWhiteSpace(q.AnswerText))
                                 {
@@ -177,10 +201,7 @@
                         {
                             <div class="border-bottom pb-3">
                                 <div class="d-flex justify-content-between align-items-center mb-1">
-                                    <span>
-                                        <a asp-controller="Profile" asp-action="Index" asp-route-id="@rev.UserID" class="fw-semibold text-decoration-none text-dark">@(rev.User?.FullName ?? "Scout")</a>
-                                        <span class="badge bg-dark ms-1">Rating: @rev.Rating / 5</span>
-                                    </span>
+                                    <span class="badge bg-dark">Rating: @rev.Rating / 5</span>
                                     <span class="text-muted small">@rev.VisitDate.ToString("MMM dd, yyyy")</span>
                                 </div>
                                 <p class="mb-0 small">@rev.Comment</p>
@@ -192,9 +213,8 @@
         </div>
     </div>
 
-    <!-- RIGHT COLUMN: Live Crowd Pulse, Owner Status, & Save -->
+    <!-- RIGHT COLUMN: Bookmark, Official Status, Community Crowd Pulse -->
     <div class="col-lg-4">
-        @await Component.InvokeAsync("PlaceActions", new { venueId = Model.VenueID })
         <!-- Save to Spot List -->
         @if (User.Identity?.IsAuthenticated == true)
         {
@@ -211,45 +231,112 @@
                 </div>
             </div>
         }
-
-        <!-- Venue Owner Status Control (Owner Only) -->
-        @if (User.IsInRole("VenueOwner") && Model.OwnerID == User.GetUserId())
-        {
-            <div class="card border-dark rounded-4 shadow-sm mb-4">
-                <div class="card-body p-4">
-                    <span class="badge bg-dark mb-2">OWNER CONTROLS</span>
-                    <h3 class="h6 fw-bold mb-3">Update Official Crowd Status</h3>
-                    <form asp-action="UpdateStatus" method="post">
-                        @Html.AntiForgeryToken()
-                        <input type="hidden" name="id" value="@Model.VenueID" />
-                        <select name="officialStatus" class="form-select mb-2">
-                            <option value="Maluwag" selected="@(Model.OfficialStatus == "Maluwag")">Maluwag (Plenty of Seats)</option>
-                            <option value="Moderate" selected="@(Model.OfficialStatus == "Moderate")">Moderate (Steady Crowd)</option>
-                            <option value="Full" selected="@(Model.OfficialStatus == "Full")">Full (At Capacity)</option>
-                        </select>
-                        <button type="submit" class="btn btn-dark w-100">Update Official Status</button>
-                    </form>
+        <!-- OFFICIAL STATUS (verified owner only) -->
+        <div class="card rounded-4 shadow-sm mb-4 @(Model.IsOwnerVerified ? "border-success" : "border")">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h3 class="h6 fw-bold mb-0">Official Status</h3>
+                    @if (Model.IsOwnerVerified)
+                    {
+                        <span class="badge bg-success">&#10004; Verified Owner</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-secondary">Unclaimed</span>
+                    }
                 </div>
-            </div>
-        }
 
-        <!-- Live Crowd Pulse Check-in -->
+                @if (Model.IsOwnerVerified)
+                {
+                    @if (hasPostedStatus)
+                    {
+                        <div class="border rounded-3 p-3 text-center my-3">
+                            <div class="fw-bold fs-4 @LevelText(Model.OfficialStatus)">@Model.OfficialStatus</div>
+                            <div class="small text-muted">Posted by the owner &middot; updated @TimeAgo.From(Model.OfficialStatusUpdatedAt)</div>
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="small text-muted my-3">The owner hasn't posted an official status yet.</p>
+                    }
+
+                    @if (isVerifiedOwner)
+                    {
+                        <form asp-action="UpdateStatus" method="post" class="pt-3 border-top">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@Model.VenueID" />
+                            <label class="form-label small fw-semibold">Update official status (owner only)</label>
+                            <select name="officialStatus" class="form-select mb-2">
+                                <option value="Maluwag" selected="@(Model.OfficialStatus == "Maluwag")">Maluwag (Plenty of Seats)</option>
+                                <option value="Moderate" selected="@(Model.OfficialStatus == "Moderate")">Moderate (Steady Crowd)</option>
+                                <option value="Full" selected="@(Model.OfficialStatus == "Full")">Full (At Capacity)</option>
+                            </select>
+                            <button type="submit" class="btn btn-dark w-100">Update Official Status</button>
+                        </form>
+                    }
+                }
+                else
+                {
+                    <p class="small text-muted my-3">Nobody has verified ownership of this place yet, so there is no official status.</p>
+
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        @if (hasPendingClaim)
+                        {
+                            <div class="alert alert-warning small mb-0">
+                                Your ownership claim is waiting for review.
+                                <a asp-controller="OwnershipClaims" asp-action="Mine">View my claims</a>
+                            </div>
+                        }
+                        else
+                        {
+                            <a asp-controller="OwnershipClaims" asp-action="Create" asp-route-venueId="@Model.VenueID" class="btn btn-dark w-100">Claim this place</a>
+                            <p class="small text-muted mt-2 mb-0">You'll upload a business permit or other proof of ownership. An admin reviews every claim.</p>
+                        }
+                    }
+                    else
+                    {
+                        <p class="small text-muted mb-0"><a asp-controller="Account" asp-action="Login">Log in</a> to claim this place.</p>
+                    }
+                }
+            </div>
+        </div>
+
+        <!-- COMMUNITY CROWD PULSE (visitors only) -->
         <div class="card border rounded-4 shadow-sm">
             <div class="card-body p-4">
                 <div class="d-flex justify-content-between align-items-center mb-2">
-                    <h3 class="h6 fw-bold mb-0">Live Crowd Pulse</h3>
+                    <h3 class="h6 fw-bold mb-0">Community Crowd Pulse</h3>
                     <span class="badge rounded-pill bg-light text-dark border">+1 ScoutPoint</span>
                 </div>
-                <p class="small text-muted mb-3">Here right now? Report the current crowd level.</p>
+                <p class="small text-muted mb-3">Reported by visitors, separate from the owner's official status.</p>
 
-                @if (User.Identity?.IsAuthenticated == true)
+                <div class="border rounded-3 p-3 text-center mb-3">
+                    @if (community.Level is not null)
+                    {
+                        <div class="fw-bold fs-4 @LevelText(community.Level)">@community.Level</div>
+                        <div class="small text-muted">@community.Count check-in(s) in the last hour &middot; latest @TimeAgo.From(community.LastCheckInAt!.Value)</div>
+                    }
+                    else
+                    {
+                        <div class="fw-bold fs-4 text-muted">-</div>
+                        <div class="small text-muted">No check-ins in the last hour</div>
+                    }
+                </div>
+
+                @if (isVerifiedOwner)
                 {
+                    <p class="small text-muted mb-3">You're the verified owner, so post your update under <strong>Official Status</strong> instead.</p>
+                }
+                else if (User.Identity?.IsAuthenticated == true)
+                {
+                    <p class="small text-muted mb-2">Here right now? Report the current crowd level.</p>
                     <form asp-controller="CrowdPulses" asp-action="Create" method="post" class="mb-4">
                         @Html.AntiForgeryToken()
-                        <input type="hidden" name="VenueID" value="@Model.VenueID" />
-                        <select name="CrowdLevel" class="form-select mb-2" required>
+                        <input type="hidden" name="venueId" value="@Model.VenueID" />
+                        <select name="crowdLevel" class="form-select mb-2" required>
                             <option value="Maluwag">Maluwag — Easy to find seats</option>
-                            <option value="Moderate">Moderate — Some seats left</option>
+                            <option value="Moderate" selected>Moderate — Some seats left</option>
                             <option value="Full">Full — Packed / Waiting</option>
                         </select>
                         <button type="submit" class="btn btn-dark w-100">Check In Crowd Pulse</button>
@@ -271,8 +358,8 @@
                         @foreach (var pulse in pulses.Take(5))
                         {
                             <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
-                                <span class="fw-semibold">@pulse.CrowdLevel</span>
-                                <span class="text-muted">@pulse.CheckedInAt.ToString("MMM dd, h:mm tt")</span>
+                                <span class="fw-semibold @LevelText(pulse.CrowdLevel)">@pulse.CrowdLevel</span>
+                                <span class="text-muted" title="@pulse.CheckedInAt.ToLocalTime().ToString("MMM dd, h:mm tt")">@TimeAgo.From(pulse.CheckedInAt)</span>
                             </li>
                         }
                     </ul>
