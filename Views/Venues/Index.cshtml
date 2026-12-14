@@ -242,6 +242,7 @@ else
                                     <form asp-controller="SpotLists" asp-action="Create" method="post" class="d-inline">
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="VenueID" value="@item.VenueID" />
+                                        <input type="hidden" name="ListTitle" value="My Favorites" />
                                         <button type="submit" class="btn btn-sm btn-outline-secondary">Save</button>
                                     </form>
                                 }

@@ -225,7 +225,7 @@
                     <form asp-controller="SpotLists" asp-action="Create" method="post">
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="VenueID" value="@Model.VenueID" />
-                        <input type="text" name="ListName" class="form-control form-control-sm mb-2" placeholder="List name (e.g., Exam Week Spots)" value="My Favorites" required />
+                        <input type="text" name="ListTitle" class="form-control form-control-sm mb-2" placeholder="List name (e.g., Exam Week Spots)" value="My Favorites" required />
                         <button type="submit" class="btn btn-outline-dark w-100">Save to Spot List</button>
                     </form>
                 </div>

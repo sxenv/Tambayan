@@ -25,15 +25,41 @@ public class SpotListsController(ApplicationDbContext context) : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(SpotList spotList)
+    public async Task<IActionResult> Create(int venueId, string? listTitle)
     {
-        spotList.UserID = User.GetUserId();
+        var userId = User.GetUserId();
+        if (userId == 0)
+            return Challenge();
 
-        if (!ModelState.IsValid)
-            return RedirectToAction("Details", "Venues", new { id = spotList.VenueID });
+        var title = string.IsNullOrWhiteSpace(listTitle) ? "My Favorites" : listTitle.Trim();
+        if (title.Length > 120)
+            title = title[..120];
 
-        context.SpotLists.Add(spotList);
+        var venueExists = await context.Venues.AnyAsync(v => v.VenueID == venueId);
+        if (!venueExists)
+        {
+            TempData["SaveError"] = "That spot could not be found.";
+            return RedirectToAction("Index", "Venues");
+        }
+
+        var alreadySaved = await context.SpotLists.AnyAsync(s =>
+            s.UserID == userId && s.VenueID == venueId && s.ListTitle == title);
+
+        if (alreadySaved)
+        {
+            TempData["SaveInfo"] = $"That spot is already in \"{title}\".";
+            return RedirectToAction(nameof(Index));
+        }
+
+        context.SpotLists.Add(new SpotList
+        {
+            UserID = userId,
+            VenueID = venueId,
+            ListTitle = title
+        });
         await context.SaveChangesAsync();
+
+        TempData["SaveSuccess"] = $"Saved to \"{title}\".";
         return RedirectToAction(nameof(Index));
     }
 
