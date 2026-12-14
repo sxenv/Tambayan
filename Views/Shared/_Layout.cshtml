@@ -43,6 +43,13 @@
                                 <a class="nav-link nav-pill-link" asp-controller="Friends" asp-action="Index">Friends</a>
                             </li>
                         }
+                        
+                        @if (User.IsInRole("Admin"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link nav-pill-link" asp-controller="OwnershipClaims" asp-action="Review">Review Claims</a>
+                            </li>
+                        }
                     </ul>
 
                     <div class="d-flex align-items-center gap-2 mt-3 mt-lg-0">
