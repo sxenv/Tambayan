@@ -1,0 +1,19 @@
+@using Tambayan.Helpers
+@model AvatarViewModel
+
+@{
+    var size = Model.Size;
+    var animal = AvatarHelper.Animal(Model.AvatarUrl, Model.UserID);
+}
+
+@if (AvatarHelper.IsPhoto(Model.AvatarUrl))
+{
+    <img src="@Model.AvatarUrl" alt="@Model.Name" class="rounded-circle border"
+         style="width:@(size)px;height:@(size)px;object-fit:cover;" />
+}
+else
+{
+    <span class="rounded-circle d-inline-flex align-items-center justify-content-center"
+          style="width:@(size)px;height:@(size)px;background:@animal.Background;font-size:@((int)(size * 0.55))px;line-height:1;"
+          role="img" aria-label="@animal.Label avatar">@animal.Emoji</span>
+}

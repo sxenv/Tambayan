@@ -1,0 +1,64 @@
+@using Tambayan.Helpers
+@model Tambayan.Models.PlaceActionsViewModel
+
+<div class="card border rounded-4 shadow-sm mb-4">
+    <div class="card-body p-4">
+        <h3 class="h6 fw-bold mb-3">Your place tracker</h3>
+
+        @if (!Model.IsAuthenticated)
+        {
+            <p class="small text-muted mb-0">
+                <a asp-controller="Account" asp-action="Login">Log in</a> to mark visits, favourites, and your wishlist.
+            </p>
+        }
+        else
+        {
+            <form asp-controller="MyPlaces" asp-action="MarkVisited" method="post" class="mb-2">
+                <input type="hidden" name="venueId" value="@Model.VenueID" />
+                <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+                <label class="form-label small fw-semibold mb-1">@(Model.VisitedRating is null ? "Been here? Rate your visit" : "Your rating")</label>
+                <div class="d-flex gap-2">
+                    <select name="rating" class="form-select form-select-sm">
+                        @for (var r = 5; r >= 1; r--)
+                        {
+                            <option value="@r" selected="@(Model.VisitedRating == r)">@AvatarHelper.Stars(r) (@r/5)</option>
+                        }
+                    </select>
+                    <button type="submit" class="btn btn-sm btn-dark text-nowrap">@(Model.VisitedRating is null ? "Mark visited" : "Update")</button>
+                </div>
+            </form>
+
+            @if (Model.VisitedRating is not null)
+            {
+                <form asp-controller="MyPlaces" asp-action="RemoveVisited" method="post" class="mb-3">
+                    <input type="hidden" name="venueId" value="@Model.VenueID" />
+                    <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+                    <button type="submit" class="btn btn-link btn-sm p-0 text-muted">Remove from visited</button>
+                </form>
+            }
+            else
+            {
+                <div class="mb-3"></div>
+            }
+
+            <form asp-controller="MyPlaces" asp-action="ToggleFavourite" method="post" class="mb-2">
+                <input type="hidden" name="venueId" value="@Model.VenueID" />
+                <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+                <button type="submit" class="btn btn-sm w-100 @(Model.IsFavourite ? "btn-danger" : "btn-outline-danger")">
+                    @(Model.IsFavourite ? "\u2665 In your favourites" : "\u2661 Add to favourites")
+                </button>
+            </form>
+
+            @if (Model.VisitedRating is null)
+            {
+                <form asp-controller="MyPlaces" asp-action="ToggleWantToVisit" method="post">
+                    <input type="hidden" name="venueId" value="@Model.VenueID" />
+                    <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+                    <button type="submit" class="btn btn-sm w-100 @(Model.IsWantToVisit ? "btn-dark" : "btn-outline-dark")">
+                        @(Model.IsWantToVisit ? "On your wishlist" : "Want to visit")
+                    </button>
+                </form>
+            }
+        }
+    </div>
+</div>
