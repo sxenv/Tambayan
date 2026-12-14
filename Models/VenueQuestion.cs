@@ -15,8 +15,14 @@ public class VenueQuestion
     [Required, StringLength(400)]
     public string QuestionText { get; set; } = string.Empty;
 
+    [StringLength(300)]
+    public string? QuestionImageUrl { get; set; }
+
     [StringLength(600)]
     public string? AnswerText { get; set; }
+
+    [StringLength(300)]
+    public string? AnswerImageUrl { get; set; }
 
     public DateTime? AnsweredAt { get; set; }
 }

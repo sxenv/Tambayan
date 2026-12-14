@@ -41,7 +41,10 @@
 {
     <div class="alert alert-info">@claimMessage</div>
 }
-
+@if (TempData["UploadError"] is string uploadError)
+{
+    <div class="alert alert-danger">@uploadError</div>
+}
 <div class="row g-4">
     <!-- LEFT COLUMN: Spot Profile, Q&A, and Reviews -->
     <div class="col-lg-8">
@@ -95,123 +98,135 @@
         </div>
 
         <!-- Ask the Tambay Q&A Board -->
-        <div class="card border rounded-4 shadow-sm mb-4">
-            <div class="card-body p-4">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h2 class="h5 fw-bold mb-0">Ask the Tambay (Community Q&amp;A)</h2>
-                    <span class="badge rounded-pill bg-light text-dark border">+1 ScoutPoint per answer</span>
-                </div>
+        @if (User.Identity?.IsAuthenticated == true)
+{
+    <form asp-controller="VenueQuestions" asp-action="Create" method="post" enctype="multipart/form-data" class="mb-4">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="VenueID" value="@Model.VenueID" />
+        <div class="input-group mb-2">
+            <input type="text" name="QuestionText" class="form-control" placeholder="Ask about WiFi speed, outlet availability, noise level..." required />
+            <button type="submit" class="btn btn-dark">Ask Question</button>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <label class="small text-muted mb-0">Attach photo (optional):</label>
+            <input type="file" name="questionPhoto" accept="image/jpeg,image/png,image/gif,image/webp" class="form-control form-control-sm w-auto" />
+        </div>
+    </form>
+}
+else
+{
+    <p class="small text-muted mb-4">
+        <a asp-controller="Account" asp-action="Login">Log in</a> to ask or answer community questions.
+    </p>
+}
 
-                @if (User.Identity?.IsAuthenticated == true)
+@if (questions.Count == 0)
+{
+    <p class="text-muted small mb-0">No questions asked yet. Be the first to ask about this spot!</p>
+}
+else
+{
+    <div class="d-flex flex-column gap-3">
+        @foreach (var q in questions)
+        {
+            <div class="p-3 rounded-3 bg-light border">
+                <p class="fw-semibold mb-2">Q: @q.QuestionText</p>
+                @if (!string.IsNullOrWhiteSpace(q.QuestionImageUrl))
                 {
-                    <form asp-controller="VenueQuestions" asp-action="Create" method="post" class="mb-4">
+                    <div class="mb-2">
+                        <a href="@q.QuestionImageUrl" target="_blank" rel="noopener">
+                            <img src="@q.QuestionImageUrl" alt="Question attachment" class="img-fluid rounded-3 border" style="max-height: 220px; object-fit: cover;" />
+                        </a>
+                    </div>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(q.AnswerText))
+                {
+                    <div class="mb-0 text-dark small ps-3 border-start border-2 border-dark">
+                        <p class="mb-1"><strong>Answer:</strong> @q.AnswerText</p>
+                        @if (!string.IsNullOrWhiteSpace(q.AnswerImageUrl))
+                        {
+                            <a href="@q.AnswerImageUrl" target="_blank" rel="noopener">
+                                <img src="@q.AnswerImageUrl" alt="Answer attachment" class="img-fluid rounded-3 border mt-1" style="max-height: 220px; object-fit: cover;" />
+                            </a>
+                        }
+                    </div>
+                }
+                else if (User.Identity?.IsAuthenticated == true)
+                {
+                    <form asp-controller="VenueQuestions" asp-action="Answer" method="post" enctype="multipart/form-data" class="mt-2">
                         @Html.AntiForgeryToken()
-                        <input type="hidden" name="VenueID" value="@Model.VenueID" />
-                        <div class="input-group">
-                            <input type="text" name="QuestionText" class="form-control" placeholder="Ask about WiFi speed, outlet availability, noise level..." required />
-                            <button type="submit" class="btn btn-dark">Ask Question</button>
+                        <input type="hidden" name="id" value="@q.QuestionID" />
+                        <div class="input-group input-group-sm mb-2">
+                            <input type="text" name="answerText" class="form-control" placeholder="Help the community and earn +1 ScoutPoint..." required />
+                            <button type="submit" class="btn btn-outline-dark">Post Answer</button>
                         </div>
+                        <input type="file" name="answerPhoto" accept="image/jpeg,image/png,image/gif,image/webp" class="form-control form-control-sm w-auto" />
                     </form>
                 }
                 else
                 {
-                    <p class="small text-muted mb-4">
-                        <a asp-controller="Account" asp-action="Login">Log in</a> to ask or answer community questions.
-                    </p>
-                }
-
-                @if (questions.Count == 0)
-                {
-                    <p class="text-muted small mb-0">No questions asked yet. Be the first to ask about this spot!</p>
-                }
-                else
-                {
-                    <div class="d-flex flex-column gap-3">
-                        @foreach (var q in questions)
-                        {
-                            <div class="p-3 rounded-3 bg-light border">
-                                <p class="fw-semibold mb-2">Q: @q.QuestionText</p>
-                                @if (!string.IsNullOrWhiteSpace(q.AnswerText))
-                                {
-                                    <p class="mb-0 text-dark small ps-3 border-start border-2 border-dark">
-                                        <strong>Answer:</strong> @q.AnswerText
-                                    </p>
-                                }
-                                else if (User.Identity?.IsAuthenticated == true)
-                                {
-                                    <form asp-controller="VenueQuestions" asp-action="Answer" method="post" class="mt-2">
-                                        @Html.AntiForgeryToken()
-                                        <input type="hidden" name="id" value="@q.QuestionID" />
-                                        <div class="input-group input-group-sm">
-                                            <input type="text" name="answerText" class="form-control" placeholder="Help the community and earn +1 ScoutPoint..." required />
-                                            <button type="submit" class="btn btn-outline-dark">Post Answer</button>
-                                        </div>
-                                    </form>
-                                }
-                                else
-                                {
-                                    <span class="badge bg-white text-muted border">Unanswered</span>
-                                }
-                            </div>
-                        }
-                    </div>
+                    <span class="badge bg-white text-muted border">Unanswered</span>
                 }
             </div>
-        </div>
+        }
+    </div>
+}
 
         <!-- Visit Logs & Reviews -->
-        <div class="card border rounded-4 shadow-sm">
-            <div class="card-body p-4">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h2 class="h5 fw-bold mb-0">Visit Logs &amp; Reviews (@reviews.Count)</h2>
-                    <span class="badge rounded-pill bg-light text-dark border">+1 ScoutPoint per review</span>
+        @if (User.Identity?.IsAuthenticated == true)
+{
+    <form asp-controller="VenueReviews" asp-action="Create" method="post" enctype="multipart/form-data" class="p-3 rounded-3 bg-light border mb-4">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="VenueID" value="@Model.VenueID" />
+        <div class="row g-2 mb-2">
+            <div class="col-sm-4">
+                <select name="Rating" class="form-select" required>
+                    <option value="5">5 / 5 — Great Spot</option>
+                    <option value="4">4 / 5 — Solid</option>
+                    <option value="3">3 / 5 — Okay</option>
+                    <option value="2">2 / 5 — Needs Work</option>
+                    <option value="1">1 / 5 — Skip</option>
+                </select>
+            </div>
+            <div class="col-sm-8">
+                <input type="text" name="Comment" class="form-control" placeholder="Share your study/hangout experience..." required />
+            </div>
+        </div>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <input type="file" name="reviewPhoto" accept="image/jpeg,image/png,image/gif,image/webp" class="form-control form-control-sm w-auto" />
+            <button type="submit" class="btn btn-sm btn-dark">Submit Review</button>
+        </div>
+    </form>
+}
+
+@if (reviews.Count == 0)
+{
+    <p class="text-muted small mb-0">No visit reviews yet.</p>
+}
+else
+{
+    <div class="d-flex flex-column gap-3">
+        @foreach (var rev in reviews)
+        {
+            <div class="border-bottom pb-3">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="badge bg-dark">Rating: @rev.Rating / 5</span>
+                    <span class="text-muted small">@rev.VisitDate.ToString("MMM dd, yyyy")</span>
                 </div>
-
-                @if (User.Identity?.IsAuthenticated == true)
+                <p class="mb-0 small">@rev.Comment</p>
+                @if (!string.IsNullOrWhiteSpace(rev.ImageUrl))
                 {
-                    <form asp-controller="VenueReviews" asp-action="Create" method="post" class="p-3 rounded-3 bg-light border mb-4">
-                        @Html.AntiForgeryToken()
-                        <input type="hidden" name="VenueID" value="@Model.VenueID" />
-                        <div class="row g-2 mb-2">
-                            <div class="col-sm-4">
-                                <select name="Rating" class="form-select" required>
-                                    <option value="5">5 / 5 — Great Spot</option>
-                                    <option value="4">4 / 5 — Solid</option>
-                                    <option value="3">3 / 5 — Okay</option>
-                                    <option value="2">2 / 5 — Needs Work</option>
-                                    <option value="1">1 / 5 — Skip</option>
-                                </select>
-                            </div>
-                            <div class="col-sm-8">
-                                <input type="text" name="Comment" class="form-control" placeholder="Share your study/hangout experience..." required />
-                            </div>
-                        </div>
-                        <button type="submit" class="btn btn-sm btn-dark">Submit Review</button>
-                    </form>
-                }
-
-                @if (reviews.Count == 0)
-                {
-                    <p class="text-muted small mb-0">No visit reviews yet.</p>
-                }
-                else
-                {
-                    <div class="d-flex flex-column gap-3">
-                        @foreach (var rev in reviews)
-                        {
-                            <div class="border-bottom pb-3">
-                                <div class="d-flex justify-content-between align-items-center mb-1">
-                                    <span class="badge bg-dark">Rating: @rev.Rating / 5</span>
-                                    <span class="text-muted small">@rev.VisitDate.ToString("MMM dd, yyyy")</span>
-                                </div>
-                                <p class="mb-0 small">@rev.Comment</p>
-                            </div>
-                        }
+                    <div class="mt-2">
+                        <a href="@rev.ImageUrl" target="_blank" rel="noopener">
+                            <img src="@rev.ImageUrl" alt="Review photo" class="img-fluid rounded-3 border" style="max-height: 240px; object-fit: cover;" />
+                        </a>
                     </div>
                 }
             </div>
-        </div>
+        }
     </div>
+}
 
     <!-- RIGHT COLUMN: Bookmark, Official Status, Community Crowd Pulse -->
     <div class="col-lg-4">

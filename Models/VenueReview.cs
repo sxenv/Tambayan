@@ -18,5 +18,8 @@ public class VenueReview
     [StringLength(600)]
     public string? Comment { get; set; }
 
+    [StringLength(300)]
+    public string? ImageUrl { get; set; }
+
     public DateTime VisitDate { get; set; } = DateTime.UtcNow;
 }

@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261214082528_AddProfileAndFriendsClean";
+    public override string LastMigrationId => "20261214164817_AddQaAndReviewImages";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -338,6 +338,10 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 SqlServerPropertyBuilderExtensions.UseIdentityColumn(questionID);
 
+                b.Property<string>("AnswerImageUrl")
+                    .HasMaxLength(300)
+                    .HasColumnType("nvarchar(300)");
+
                 b.Property<string>("AnswerText")
                     .HasMaxLength(600)
                     .HasColumnType("nvarchar(600)");
@@ -347,6 +351,10 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<int>("AskedByUserID")
                     .HasColumnType("int");
+
+                b.Property<string>("QuestionImageUrl")
+                    .HasMaxLength(300)
+                    .HasColumnType("nvarchar(300)");
 
                 b.Property<string>("QuestionText")
                     .IsRequired()
@@ -376,6 +384,10 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("Comment")
                     .HasMaxLength(600)
                     .HasColumnType("nvarchar(600)");
+
+                b.Property<string>("ImageUrl")
+                    .HasMaxLength(300)
+                    .HasColumnType("nvarchar(300)");
 
                 b.Property<int>("Rating")
                     .HasColumnType("int");
