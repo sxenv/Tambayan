@@ -14,10 +14,6 @@ public class MyPlacesController(ApplicationDbContext context) : Controller
     private const int MaxTopPicks = 10;
 
     [HttpPost, ValidateAntiForgeryToken]
-    public Task<IActionResult> ToggleFavourite(int venueId, string? returnUrl)
-        => Toggle(venueId, PlaceListType.Favourite, returnUrl);
-
-    [HttpPost, ValidateAntiForgeryToken]
     public Task<IActionResult> ToggleWantToVisit(int venueId, string? returnUrl)
         => Toggle(venueId, PlaceListType.WantToVisit, returnUrl);
 

@@ -1,8 +1,8 @@
-using Microsoft.AspNetCore.Identity;
-using Tambayan.Models;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Tambayan.Data;
+using Tambayan.Models;
 using Tambayan.Services;
 
 var builder = WebApplication.CreateBuilder(args);

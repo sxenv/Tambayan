@@ -33,6 +33,7 @@
 
     var selectedCategories = rawCategories.ToHashSet(StringComparer.OrdinalIgnoreCase);
     var selectedTags = rawTags.ToHashSet(StringComparer.OrdinalIgnoreCase);
+    var savedIds = ViewBag.SavedVenueIds as HashSet<int> ?? new HashSet<int>();
 
     string[] categories =
     [
@@ -239,14 +240,21 @@ else
                             <div class="d-flex align-items-center gap-2">
                                 @if (User.Identity?.IsAuthenticated == true)
                                 {
-                                    <form asp-controller="SpotLists" asp-action="Create" method="post" class="d-inline">
-                                        @Html.AntiForgeryToken()
-                                        <input type="hidden" name="VenueID" value="@item.VenueID" />
-                                        <input type="hidden" name="ListTitle" value="My Favorites" />
-                                        <button type="submit" class="btn btn-sm btn-outline-secondary">Save</button>
-                                    </form>
+                                    if (savedIds.Contains(item.VenueID))
+                                    {
+                                        <a asp-controller="SpotLists" asp-action="Index" class="btn btn-sm btn-dark">✓ Saved</a>
+                                    }
+                                    else
+                                    {
+                                        <form asp-controller="SpotLists" asp-action="Create" method="post" class="d-inline">
+                                            <input type="hidden" name="venueId" value="@item.VenueID" />
+                                            <input type="hidden" name="listTitle" value="My Favorites" />
+                                            <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+                                            <button type="submit" class="btn btn-sm btn-outline-secondary">Save</button>
+                                        </form>
+                                    }
                                 }
-                                @if (User.IsInRole("VenueOwner") && item.OwnerID == User.GetUserId())
+                                @if (item.IsVerifiedOwner(User.GetUserId()))
                                 {
                                     <a asp-action="Edit" asp-route-id="@item.VenueID" class="btn btn-sm btn-outline-dark">Edit</a>
                                     <a asp-action="Delete" asp-route-id="@item.VenueID" class="btn btn-sm btn-outline-danger">Delete</a>

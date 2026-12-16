@@ -25,7 +25,7 @@ public class User
     public string PasswordHash { get; set; } = string.Empty;
 
     [Required, StringLength(30)]
-    public string Role { get; set; } = "Visitor"; // "Visitor" or "VenueOwner"
+    public string Role { get; set; } = "Visitor"; // "Visitor", "VenueOwner" or "Admin" (see Roles)
 
     [Range(0, int.MaxValue)]
     public int ScoutPoints { get; set; }

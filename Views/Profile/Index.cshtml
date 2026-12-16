@@ -7,13 +7,12 @@
     var tabs = new[]
     {
         (Key: "visited", Label: "Visited", Count: Model.Visited.Count),
-        (Key: "favourites", Label: "Favourites", Count: Model.Favourites.Count),
         (Key: "want", Label: "Want to visit", Count: Model.WantToVisit.Count),
         (Key: "top", Label: "Top 10", Count: Model.TopPicks.Count)
     };
 
     var returnUrl = Url.Action("Index", "Profile", new { id = Model.UserID, tab = Model.ActiveTab }) ?? "/Profile";
-    var roleLabel = Model.Role == "VenueOwner" ? "Venue Owner" : "Scout";
+    var roleLabel = Model.Role switch { "Admin" => "Admin", "VenueOwner" => "Venue Owner", _ => "Scout" };
 }
 
 <style>
@@ -161,37 +160,6 @@
                             @if (Model.IsOwner)
                             {
                                 <form asp-controller="MyPlaces" asp-action="RemoveVisited" method="post">
-                                    <input type="hidden" name="venueId" value="@p.VenueID" />
-                                    <input type="hidden" name="returnUrl" value="@returnUrl" />
-                                    <button type="submit" class="btn btn-sm btn-outline-secondary">Remove</button>
-                                </form>
-                            }
-                        </li>
-                    }
-                </ul>
-            }
-        }
-        else if (Model.ActiveTab == "favourites")
-        {
-            <h2 class="h5 fw-bold mb-3">Favourite places</h2>
-            @if (Model.Favourites.Count == 0)
-            {
-                <p class="text-muted small mb-0">@(Model.IsOwner ? "No favourites yet. Tap the heart on a spot to add it." : "No favourites yet.")</p>
-            }
-            else
-            {
-                <ul class="list-group list-group-flush">
-                    @foreach (var p in Model.Favourites)
-                    {
-                        <li class="list-group-item px-0 d-flex justify-content-between align-items-center gap-2">
-                            <div>
-                                <span class="hearts me-1">&#9829;</span>
-                                <a asp-controller="Venues" asp-action="Details" asp-route-id="@p.VenueID" class="fw-semibold text-decoration-none text-dark">@p.VenueName</a>
-                                <div class="small text-muted">@p.Category &middot; <a href="@MapHelper.MapUrl(p.VenueName, p.Address)" target="_blank" rel="noopener noreferrer" class="text-muted text-decoration-underline" title="Open in Maps">@p.Address &#8599;</a></div>
-                            </div>
-                            @if (Model.IsOwner)
-                            {
-                                <form asp-controller="MyPlaces" asp-action="ToggleFavourite" method="post">
                                     <input type="hidden" name="venueId" value="@p.VenueID" />
                                     <input type="hidden" name="returnUrl" value="@returnUrl" />
                                     <button type="submit" class="btn btn-sm btn-outline-secondary">Remove</button>

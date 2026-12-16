@@ -8,7 +8,7 @@
         @if (!Model.IsAuthenticated)
         {
             <p class="small text-muted mb-0">
-                <a asp-controller="Account" asp-action="Login">Log in</a> to mark visits, favourites, and your wishlist.
+                <a asp-controller="Account" asp-action="Login">Log in</a> to mark visits and your wishlist.
             </p>
         }
         else
@@ -40,14 +40,6 @@
             {
                 <div class="mb-3"></div>
             }
-
-            <form asp-controller="MyPlaces" asp-action="ToggleFavourite" method="post" class="mb-2">
-                <input type="hidden" name="venueId" value="@Model.VenueID" />
-                <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
-                <button type="submit" class="btn btn-sm w-100 @(Model.IsFavourite ? "btn-danger" : "btn-outline-danger")">
-                    @(Model.IsFavourite ? "\u2665 In your favourites" : "\u2661 Add to favourites")
-                </button>
-            </form>
 
             @if (Model.VisitedRating is null)
             {

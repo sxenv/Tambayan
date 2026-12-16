@@ -14,7 +14,10 @@ public class VenueReviewsController(ApplicationDbContext context) : Controller
     public async Task<IActionResult> Create(VenueReview review)
     {
         var currentUserId = User.GetUserId();
-        review.UserID = currentUserId > 0 ? currentUserId : 1;
+        if (currentUserId <= 0)
+            return Challenge();
+
+        review.UserID = currentUserId;
         review.VisitDate = DateTime.UtcNow;
 
         if (!ModelState.IsValid)

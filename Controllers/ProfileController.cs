@@ -12,7 +12,7 @@ namespace Tambayan.Controllers;
 
 public class ProfileController(ApplicationDbContext context, IWebHostEnvironment env) : Controller
 {
-    private static readonly string[] ValidTabs = ["visited", "favourites", "want", "top"];
+    private static readonly string[] ValidTabs = ["visited", "want", "top"];
     private const long MaxPhotoBytes = 2 * 1024 * 1024; // 2 MB
 
     // GET: /Profile            -> your own profile (login required)
@@ -71,8 +71,6 @@ public class ProfileController(ApplicationDbContext context, IWebHostEnvironment
             ReviewCount = await context.VenueReviews.CountAsync(r => r.UserID == profileId),
             CommentCount = await context.VenueQuestions.CountAsync(q => q.AskedByUserID == profileId),
             Visited = visited,
-            Favourites = entries.Where(e => e.ListType == PlaceListType.Favourite)
-                .OrderByDescending(e => e.AddedAt).ToList(),
             WantToVisit = entries.Where(e => e.ListType == PlaceListType.WantToVisit)
                 .OrderByDescending(e => e.AddedAt).ToList(),
             TopPicks = topPicks,

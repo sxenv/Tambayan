@@ -42,7 +42,6 @@ public class ProfileViewModel
     public int ReviewCount { get; set; }
 
     public List<PlaceItemViewModel> Visited { get; set; } = [];
-    public List<PlaceItemViewModel> Favourites { get; set; } = [];
     public List<PlaceItemViewModel> WantToVisit { get; set; } = [];
     public List<PlaceItemViewModel> TopPicks { get; set; } = [];
 
@@ -78,7 +77,6 @@ public class PlaceActionsViewModel
 {
     public int VenueID { get; set; }
     public bool IsAuthenticated { get; set; }
-    public bool IsFavourite { get; set; }
     public bool IsWantToVisit { get; set; }
     public int? VisitedRating { get; set; }
     public string ReturnUrl { get; set; } = "/";

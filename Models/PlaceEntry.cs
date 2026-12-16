@@ -5,7 +5,7 @@ namespace Tambayan.Models;
 public enum PlaceListType
 {
     Visited = 1,
-    Favourite = 2,
+    Favourite = 2,   // no longer used by the UI; kept so old rows in the database still map
     WantToVisit = 3,
     TopPick = 4
 }

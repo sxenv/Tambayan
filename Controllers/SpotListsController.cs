@@ -25,7 +25,7 @@ public class SpotListsController(ApplicationDbContext context) : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(int venueId, string? listTitle)
+    public async Task<IActionResult> Create(int venueId, string? listTitle, string? returnUrl)
     {
         var userId = User.GetUserId();
         if (userId == 0)
@@ -44,6 +44,16 @@ public class SpotListsController(ApplicationDbContext context) : Controller
 
         var alreadySaved = await context.SpotLists.AnyAsync(s =>
             s.UserID == userId && s.VenueID == venueId && s.ListTitle == title);
+
+        if (Url.IsLocalUrl(returnUrl))
+        {
+            if (!alreadySaved)
+            {
+                context.SpotLists.Add(new SpotList { UserID = userId, VenueID = venueId, ListTitle = title });
+                await context.SaveChangesAsync();
+            }
+            return LocalRedirect(returnUrl!);
+        }
 
         if (alreadySaved)
         {

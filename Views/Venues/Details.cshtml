@@ -70,7 +70,10 @@
                 </div>
 
                 <h1 class="display-6 fw-bold mb-2">@Model.VenueName</h1>
-                <p class="text-muted fs-6 mb-3">@Model.Address</p>
+                <p class="fs-6 mb-3">
+                    <a href="@MapHelper.MapUrl(Model.VenueName, Model.Address)" target="_blank" rel="noopener noreferrer"
+                       class="text-muted text-decoration-underline" title="Open in Maps">@Model.Address &#8599;</a>
+                </p>
 
                 @if (tags.Length > 0)
                 {
@@ -130,6 +133,9 @@
                         @foreach (var q in questions)
                         {
                             <div class="p-3 rounded-3 bg-light border">
+                                <p class="small text-muted mb-1">
+                                    <a asp-controller="Profile" asp-action="Index" asp-route-id="@q.AskedByUserID" class="text-decoration-none">@(q.AskedByUser?.FullName ?? "Scout")</a> asked
+                                </p>
                                 <p class="fw-semibold mb-2">Q: @q.QuestionText</p>
                                 @if (!string.IsNullOrWhiteSpace(q.AnswerText))
                                 {
@@ -201,7 +207,10 @@
                         {
                             <div class="border-bottom pb-3">
                                 <div class="d-flex justify-content-between align-items-center mb-1">
-                                    <span class="badge bg-dark">Rating: @rev.Rating / 5</span>
+                                    <span>
+                                        <a asp-controller="Profile" asp-action="Index" asp-route-id="@rev.UserID" class="fw-semibold text-decoration-none text-dark">@(rev.User?.FullName ?? "Scout")</a>
+                                        <span class="badge bg-dark ms-1">Rating: @rev.Rating / 5</span>
+                                    </span>
                                     <span class="text-muted small">@rev.VisitDate.ToString("MMM dd, yyyy")</span>
                                 </div>
                                 <p class="mb-0 small">@rev.Comment</p>
@@ -215,6 +224,7 @@
 
     <!-- RIGHT COLUMN: Bookmark, Official Status, Community Crowd Pulse -->
     <div class="col-lg-4">
+        @await Component.InvokeAsync("PlaceActions", new { venueId = Model.VenueID })
         <!-- Save to Spot List -->
         @if (User.Identity?.IsAuthenticated == true)
         {

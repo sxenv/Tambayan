@@ -92,6 +92,12 @@ public class VenuesController(ApplicationDbContext context) : Controller
         ViewData["CurrentSort"] = normalizedSort;
 
         var venues = await query.ToListAsync();
+        var userId = User.GetUserId();
+        ViewBag.SavedVenueIds = (await context.SpotLists
+            .Where(s => s.UserID == userId)
+            .Select(s => s.VenueID)
+            .ToListAsync())
+            .ToHashSet();
         return View(venues);
     }
 
@@ -157,10 +163,10 @@ public class VenuesController(ApplicationDbContext context) : Controller
         var venue = await context.Venues
             .AsNoTracking()
             .Include(v => v.CrowdPulses.OrderByDescending(p => p.CheckedInAt).Take(10))
-            .Include(v => v.Reviews.OrderByDescending(r => r.VisitDate))
-            .Include(v => v.Questions.OrderByDescending(q => q.QuestionID))
+            .Include(v => v.Reviews.OrderByDescending(r => r.VisitDate)).ThenInclude(r => r.User)
+            .Include(v => v.Questions.OrderByDescending(q => q.QuestionID)).ThenInclude(q => q.AskedByUser)
             .FirstOrDefaultAsync(v => v.VenueID == id);
-        
+
         if (venue is null)
             return NotFound();
 

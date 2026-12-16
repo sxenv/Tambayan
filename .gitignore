@@ -362,4 +362,6 @@ MigrationBackup/
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
 
+# Uploaded user files and private ownership-claim proofs (never commit these)
+wwwroot/uploads/
 App_Data/
