@@ -9,7 +9,6 @@ namespace Tambayan.Controllers;
 
 public class VenuesController(ApplicationDbContext context) : Controller
 {
-    // GET: /Venues or /Venues/Index
     public async Task<IActionResult> Index(
         string? search,
         List<string>? categories,
@@ -96,27 +95,48 @@ public class VenuesController(ApplicationDbContext context) : Controller
     }
 
     [HttpGet]
-    public IActionResult Explore()
+    public async Task<IActionResult> Explore()
     {
+        var venues = await context.Venues
+            .AsNoTracking()
+            .Include(v => v.Reviews)
+            .Include(v => v.CrowdPulses)
+            .ToListAsync();
+
+        ViewData["TopRatedSpots"] = venues
+            .Where(v => v.Reviews != null && v.Reviews.Any())
+            .OrderByDescending(v => v.Reviews!.Average(r => r.Rating))
+            .ThenByDescending(v => v.UpdatedAt)
+            .Take(6)
+            .ToList();
+
+        ViewData["MaluwagRightNow"] = venues
+            .Where(v => string.Equals(v.OfficialStatus, "Maluwag", StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(v => v.UpdatedAt)
+            .Take(6)
+            .ToList();
+
+        ViewData["RecentlyUpdated"] = venues
+            .OrderByDescending(v => v.UpdatedAt)
+            .Take(6)
+            .ToList();
+
         return View();
     }
 
     [HttpGet]
     public IActionResult Contribute()
     {
-        return View();
+        return View(new Venue());
     }
 
-
-    // GET: /Venues/Create
     [HttpGet]
     [Authorize]
     public IActionResult Create()
     {
-        return View();
+        return View(new Venue());
     }
 
-    // POST: /Venues/Create
     [HttpPost]
     [Authorize]
     [ValidateAntiForgeryToken]
@@ -126,11 +146,21 @@ public class VenuesController(ApplicationDbContext context) : Controller
         if (currentUserId <= 0)
             return Challenge();
 
-        // OwnerID is only "who added it" until an admin approves an ownership claim.
-        // These are set by the server so nobody can fake them from the form.
         venue.OwnerID = currentUserId;
         venue.IsOwnerVerified = false;
         venue.OfficialStatusUpdatedAt = default;
+        if (string.IsNullOrWhiteSpace(venue.OfficialStatus))
+        {
+            venue.OfficialStatus = CrowdLevels.All.FirstOrDefault() ?? "Maluwag";
+        }
+
+        ModelState.Remove(nameof(Venue.OwnerID));
+        ModelState.Remove(nameof(Venue.IsOwnerVerified));
+        ModelState.Remove(nameof(Venue.OfficialStatusUpdatedAt));
+        ModelState.Remove(nameof(Venue.UpdatedAt));
+        ModelState.Remove(nameof(Venue.Reviews));
+        ModelState.Remove(nameof(Venue.CrowdPulses));
+        ModelState.Remove(nameof(Venue.Questions));
 
         if (!ModelState.IsValid)
             return View(venue);
@@ -146,11 +176,11 @@ public class VenuesController(ApplicationDbContext context) : Controller
                 submitter.ScoutPoints += 1;
             }
         }
+
         await context.SaveChangesAsync();
         return RedirectToAction(nameof(Index));
     }
 
-    // GET: Venues/Details/5
     public async Task<IActionResult> Details(int? id)
     {
         if (id is null) return NotFound();
@@ -160,11 +190,10 @@ public class VenuesController(ApplicationDbContext context) : Controller
             .Include(v => v.Reviews.OrderByDescending(r => r.VisitDate))
             .Include(v => v.Questions.OrderByDescending(q => q.QuestionID))
             .FirstOrDefaultAsync(v => v.VenueID == id);
-        
+
         if (venue is null)
             return NotFound();
 
-        // Separate query so the "last hour" count isn't limited by the Take(10) above
         var cutoff = DateTime.UtcNow.AddMinutes(-60);
         var recentPulses = await context.Set<CrowdPulse>()
             .AsNoTracking()
@@ -180,7 +209,6 @@ public class VenuesController(ApplicationDbContext context) : Controller
         return View(venue);
     }
 
-    // GET: Venues/Edit/5  (verified owner only)
     [HttpGet]
     [Authorize]
     public async Task<IActionResult> Edit(int? id)
@@ -198,7 +226,6 @@ public class VenuesController(ApplicationDbContext context) : Controller
         return View(venue);
     }
 
-    // POST: Venues/Edit/5
     [HttpPost]
     [Authorize]
     [ValidateAntiForgeryToken]
@@ -219,7 +246,6 @@ public class VenuesController(ApplicationDbContext context) : Controller
         existingVenue.Category = venue.Category;
         existingVenue.Address = venue.Address;
 
-        // Only restamp the time when the status really changes
         if (existingVenue.OfficialStatus != venue.OfficialStatus)
         {
             existingVenue.OfficialStatus = venue.OfficialStatus;
@@ -232,7 +258,6 @@ public class VenuesController(ApplicationDbContext context) : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    // POST: Venues/UpdateStatus  (verified owner's official crowd status)
     [HttpPost]
     [Authorize]
     [ValidateAntiForgeryToken]

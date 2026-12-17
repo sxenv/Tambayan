@@ -2,7 +2,6 @@
     ViewData["Title"] = "Contributing Guide";
 }
 
-<!-- HERO / CONTRIBUTING GUIDE -->
 <section class="py-5 text-center border-bottom mb-5">
     <div class="mx-auto" style="max-width: 720px;">
         <p class="text-uppercase fw-semibold small text-danger mb-2">CONTRIBUTING GUIDE</p>
@@ -13,7 +12,6 @@
     </div>
 </section>
 
-<!-- HOW IT WORKS -->
 <section class="mb-5">
     <div class="text-center mb-4">
         <h2 class="h2 fw-bold">How it works</h2>
@@ -28,7 +26,7 @@
                     Know a cafe, study hub, tambayan, or spot that isn't in our directory yet? Use the Add a Place form to submit it. Fill in the details you know—name, category, address, crowd status, and vibe tags.
                 </p>
                 <div class="mt-auto">
-                    <a asp-action="Create" class="text-decoration-none fw-semibold text-danger">Add a Place →</a>
+                    <a asp-controller="Venues" asp-action="Create" class="text-decoration-none fw-semibold text-danger">Add a Place →</a>
                 </div>
             </div>
         </div>
@@ -55,7 +53,6 @@
     </div>
 </section>
 
-<!-- WAYS TO CONTRIBUTE -->
 <section class="mb-5">
     <div class="text-center mb-4">
         <h2 class="h2 fw-bold">Ways to contribute</h2>
@@ -70,7 +67,7 @@
                     Submit a hangout or study spot that isn't in our directory yet. You'll need at least the spot name, category, address, and relevant vibe or amenity tags.
                 </p>
                 <div class="mt-auto">
-                    <a asp-action="Create" class="text-decoration-none fw-semibold text-danger">Add a Place →</a>
+                    <a asp-controller="Venues" asp-action="Create" class="text-decoration-none fw-semibold text-danger">Add a Place →</a>
                 </div>
             </div>
         </div>
@@ -82,7 +79,7 @@
                     See outdated status info, a wrong address, or missing amenities? Visit any spot's page to check details, post a crowd pulse, or update a listing you manage.
                 </p>
                 <div class="mt-auto">
-                    <a asp-action="Index" class="text-decoration-none fw-semibold text-danger">Browse Places →</a>
+                    <a asp-controller="Venues" asp-action="Index" class="text-decoration-none fw-semibold text-danger">Browse Places →</a>
                 </div>
             </div>
         </div>
@@ -113,7 +110,6 @@
     </div>
 </section>
 
-<!-- CONTRIBUTION GUIDELINES -->
 <section class="mb-5">
     <div class="text-center mb-4">
         <h2 class="h2 fw-bold">Contribution guidelines</h2>
@@ -142,7 +138,6 @@
     </div>
 </section>
 
-<!-- FOR DEVELOPERS -->
 <section class="mb-5">
     <div class="border rounded-4 p-5 text-center bg-white shadow-sm mx-auto" style="max-width: 820px;">
         <h2 class="h3 fw-bold mb-2">For developers</h2>
@@ -155,9 +150,8 @@
     </div>
 </section>
 
-<!-- READY TO CONTRIBUTE -->
 <section class="py-4 text-center">
     <h2 class="h2 fw-bold mb-2">Ready to contribute?</h2>
     <p class="text-muted mb-4">The easiest way to get started is to add a place you know and love.</p>
-    <a asp-action="Create" class="btn btn-danger rounded-pill px-4 py-2 fw-semibold">+ Add a Place</a>
+    <a asp-controller="Venues" asp-action="Create" class="btn btn-danger rounded-pill px-4 py-2 fw-semibold">+ Add a Place</a>
 </section>

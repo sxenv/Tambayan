@@ -39,11 +39,11 @@
                             <li class="nav-item">
                                 <a class="nav-link nav-pill-link" asp-controller="SpotLists" asp-action="Index">Saved Spots</a>
                             </li>
-                                                        <li class="nav-item">
+                            <li class="nav-item">
                                 <a class="nav-link nav-pill-link" asp-controller="Friends" asp-action="Index">Friends</a>
                             </li>
                         }
-                        
+
                         @if (User.IsInRole("Admin"))
                         {
                             <li class="nav-item">
@@ -78,17 +78,70 @@
             </div>
         </nav>
     </header>
+
     <div class="container">
         <main role="main" class="pb-3">
             @RenderBody()
         </main>
     </div>
 
-    <footer class="border-top footer text-muted">
+    <footer class="border-top bg-dark text-light mt-5 pt-5 pb-4">
         <div class="container">
-            &copy; 2026 - Tambayan - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+            <div class="row gy-4 pb-4">
+                <div class="col-lg-4">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <span class="badge bg-danger rounded-circle p-2">TM</span>
+                        <span class="fw-bold fs-5">Tambayan</span>
+                    </div>
+                    <p class="text-secondary small mb-3">
+                        Community-driven hangout and study spot directory for students, barkadas, and local food spots.
+                    </p>
+                    <a href="https://github.com/sxenv/Tambayan" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-light rounded-pill px-3">
+                        GitHub
+                    </a>
+                </div>
+
+                <div class="col-6 col-lg-2">
+                    <h6 class="text-uppercase small fw-bold text-secondary mb-3">Explore</h6>
+                    <ul class="list-unstyled d-flex flex-column gap-2 small mb-0">
+                        <li><a asp-controller="Venues" asp-action="Explore" class="text-light text-decoration-none">Home</a></li>
+                        <li><a asp-controller="Venues" asp-action="Index" class="text-light text-decoration-none">Browse Directory</a></li>
+                        <li><a asp-controller="Venues" asp-action="Create" class="text-light text-decoration-none">Add a Restaurant</a></li>
+                    </ul>
+                </div>
+
+                <div class="col-6 col-lg-3">
+                    <h6 class="text-uppercase small fw-bold text-secondary mb-3">Resources</h6>
+                    <ul class="list-unstyled d-flex flex-column gap-2 small mb-0">
+                        <li><a href="https://github.com/sxenv/Tambayan" target="_blank" rel="noopener noreferrer" class="text-light text-decoration-none">GitHub</a></li>
+                        <li><a href="https://github.com/sxenv/Tambayan/issues" target="_blank" rel="noopener noreferrer" class="text-light text-decoration-none">Report an Issue</a></li>
+                        <li><a asp-controller="Venues" asp-action="Contribute" class="text-light text-decoration-none">Contributing Guide</a></li>
+                    </ul>
+                </div>
+
+                <div class="col-6 col-lg-3">
+                    <h6 class="text-uppercase small fw-bold text-secondary mb-3">Legal</h6>
+                    <ul class="list-unstyled d-flex flex-column gap-2 small mb-0">
+                        <li><a asp-area="" asp-controller="Home" asp-action="Terms" class="text-light text-decoration-none">Terms of Use</a></li>
+                        <li><a asp-area="" asp-controller="Home" asp-action="Privacy" class="text-light text-decoration-none">Privacy Policy</a></li>
+                    </ul>
+                </div>
+            </div>
+
+            <hr class="border-secondary my-3" />
+
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-3 small text-secondary">
+                <div>&copy; 2026 Tambayan. Built for the community.</div>
+                <div class="d-flex flex-wrap gap-3">
+                    <a asp-area="" asp-controller="Home" asp-action="About" class="text-secondary text-decoration-none">About Us</a>
+                    <a href="mailto:tambayanwhere@gmail.com" class="text-secondary text-decoration-none">Contact</a>
+                    <a asp-controller="Venues" asp-action="Create" class="text-secondary text-decoration-none">Add a Restaurant</a>
+                    <a asp-area="" asp-controller="Home" asp-action="Privacy" class="text-secondary text-decoration-none">Privacy Policy</a>
+                </div>
+            </div>
         </div>
     </footer>
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>

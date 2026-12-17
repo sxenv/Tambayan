@@ -6,8 +6,9 @@
 
     var currentSearch = ViewData["CurrentSearch"]?.ToString()
         ?? Context.Request.Query["search"].ToString();
-    var currentSort = ViewData["CurrentSort"]?.ToString()
-        ?? (string.IsNullOrWhiteSpace(Context.Request.Query["sort"]) ? "recent" : Context.Request.Query["sort"].ToString());
+    var currentSort = (ViewData["CurrentSort"]?.ToString()
+        ?? (string.IsNullOrWhiteSpace(Context.Request.Query["sort"]) ? "recent" : Context.Request.Query["sort"].ToString()))
+        .ToLowerInvariant();
 
     var rawCategories = (ViewData["CurrentCategories"] as IEnumerable<string>)?.ToList()
         ?? Context.Request.Query["categories"]
@@ -75,25 +76,53 @@
         </div>
         @if (User.Identity?.IsAuthenticated == true)
         {
-            <a asp-action="Create" class="btn btn-dark btn-lg px-4">+ Submit a Spot</a>
+            <a asp-controller="Venues" asp-action="Create" class="btn btn-dark btn-lg px-4">+ Submit a Spot</a>
         }
     </div>
 
-    <form id="venueFilterForm" asp-action="Index" method="get" class="row g-2">
+    <form id="venueFilterForm" asp-controller="Venues" asp-action="Index" method="get" class="row g-2">
         <div class="col-lg-6">
             <input type="text" name="search" value="@currentSearch" class="form-control form-control-lg" placeholder="Search spot name, street, or vibe..." />
         </div>
         <div class="col-md-6 col-lg-3">
             <select name="sort" class="form-select form-select-lg">
-                <option value="recent" selected="@(currentSort == "recent")">Latest Update</option>
-                <option value="maluwag" selected="@(currentSort == "maluwag")">Maluwag First</option>
-                <option value="rating" selected="@(currentSort == "rating")">Top Rated</option>
-                <option value="name" selected="@(currentSort == "name")">A – Z</option>
+                @if (currentSort == "recent")
+                {
+                    <option value="recent" selected>Latest Update</option>
+                }
+                else
+                {
+                    <option value="recent">Latest Update</option>
+                }
+                @if (currentSort == "maluwag")
+                {
+                    <option value="maluwag" selected>Maluwag First</option>
+                }
+                else
+                {
+                    <option value="maluwag">Maluwag First</option>
+                }
+                @if (currentSort == "rating")
+                {
+                    <option value="rating" selected>Top Rated</option>
+                }
+                else
+                {
+                    <option value="rating">Top Rated</option>
+                }
+                @if (currentSort == "name")
+                {
+                    <option value="name" selected>A – Z</option>
+                }
+                else
+                {
+                    <option value="name">A – Z</option>
+                }
             </select>
         </div>
         <div class="col-md-6 col-lg-3 d-flex gap-2">
             <button type="submit" class="btn btn-dark btn-lg w-100">Search</button>
-            <a asp-action="Index" class="btn btn-outline-secondary btn-lg">Reset</a>
+            <a asp-controller="Venues" asp-action="Index" class="btn btn-outline-secondary btn-lg">Reset</a>
         </div>
 
         <div id="hiddenFilterInputs">
@@ -168,7 +197,7 @@
     <div class="border rounded-4 p-5 text-center bg-light">
         <h3 class="h5 fw-bold">No matching hangout spots found</h3>
         <p class="text-muted mb-3">Try removing an amenity tag or resetting your search filters.</p>
-        <a asp-action="Index" class="btn btn-dark">Clear All Filters</a>
+        <a asp-controller="Venues" asp-action="Index" class="btn btn-dark">Clear All Filters</a>
     </div>
 }
 else
@@ -200,7 +229,7 @@ else
                         </div>
 
                         <h2 class="h4 card-title fw-bold mb-1">
-                            <a asp-action="Details" asp-route-id="@item.VenueID" class="text-decoration-none text-dark stretched-link-title">
+                            <a asp-controller="Venues" asp-action="Details" asp-route-id="@item.VenueID" class="text-decoration-none text-dark stretched-link-title">
                                 @item.VenueName
                             </a>
                         </h2>
@@ -233,7 +262,7 @@ else
                         }
 
                         <div class="mt-auto pt-3 border-top d-flex justify-content-between align-items-center">
-                            <a asp-action="Details" asp-route-id="@item.VenueID" class="btn btn-sm btn-dark px-3">
+                            <a asp-controller="Venues" asp-action="Details" asp-route-id="@item.VenueID" class="btn btn-sm btn-dark px-3">
                                 Explore Spot
                             </a>
                             <div class="d-flex align-items-center gap-2">
@@ -248,8 +277,8 @@ else
                                 }
                                 @if (User.IsInRole("VenueOwner") && item.OwnerID == User.GetUserId())
                                 {
-                                    <a asp-action="Edit" asp-route-id="@item.VenueID" class="btn btn-sm btn-outline-dark">Edit</a>
-                                    <a asp-action="Delete" asp-route-id="@item.VenueID" class="btn btn-sm btn-outline-danger">Delete</a>
+                                    <a asp-controller="Venues" asp-action="Edit" asp-route-id="@item.VenueID" class="btn btn-sm btn-outline-dark">Edit</a>
+                                    <a asp-controller="Venues" asp-action="Delete" asp-route-id="@item.VenueID" class="btn btn-sm btn-outline-danger">Delete</a>
                                 }
                             </div>
                         </div>
@@ -261,7 +290,7 @@ else
 }
 
 <script>
-    (function () {
+    (function() {
         const form = document.getElementById('venueFilterForm');
         const hiddenContainer = document.getElementById('hiddenFilterInputs');
         const allCategoriesBtn = document.getElementById('allCategoriesBtn');

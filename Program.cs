@@ -1,13 +1,12 @@
-using Microsoft.AspNetCore.Identity;
-using Tambayan.Models;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Tambayan.Data;
+using Tambayan.Models;
 using Tambayan.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// 1. Register MVC, EF Core, Authentication, Authorization, and Domain Services
 builder.Services.AddControllersWithViews();
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
@@ -25,7 +24,6 @@ builder.Services.AddScoped<IVenuePulseService, VenuePulseService>();
 
 var app = builder.Build();
 
-// 2. Configure HTTP request pipeline
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
@@ -40,18 +38,16 @@ app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 
-// 3. Map default controller route to Venues/Index
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Venues}/{action=Index}/{id?}");
 
-// Creates the first admin account from configuration (if it doesn't exist yet)
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 
     if (app.Environment.IsDevelopment())
-        db.Database.Migrate();   // dev only: creates/updates the local database
+        db.Database.Migrate();
 
     var adminEmail = app.Configuration["SeedAdmin:Email"];
     var adminPassword = app.Configuration["SeedAdmin:Password"];

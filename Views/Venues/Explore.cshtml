@@ -14,21 +14,20 @@
         Curated picks beyond the raw directory list—browse highest-rated favorites, spots that are <strong>Maluwag Right Now</strong> for quick cramming or barkada hangouts, and <strong>Recently Updated</strong> places.
     </p>
     <div class="d-flex flex-wrap gap-2">
-        <a asp-action="Index" asp-route-sort="rating" class="btn btn-dark rounded-pill px-4">Top Rated</a>
-        <a asp-action="Index" asp-route-sort="maluwag" class="btn btn-outline-dark rounded-pill px-4">Maluwag First</a>
-        <a asp-action="Index" asp-route-sort="recent" class="btn btn-outline-dark rounded-pill px-4">Recently Updated</a>
-        <a asp-action="Index" class="btn btn-outline-secondary rounded-pill px-4">Full Directory</a>
+        <a asp-controller="Venues" asp-action="Index" asp-route-sort="rating" class="btn btn-dark rounded-pill px-4">Top Rated</a>
+        <a asp-controller="Venues" asp-action="Index" asp-route-sort="maluwag" class="btn btn-outline-dark rounded-pill px-4">Maluwag First</a>
+        <a asp-controller="Venues" asp-action="Index" asp-route-sort="recent" class="btn btn-outline-dark rounded-pill px-4">Recently Updated</a>
+        <a asp-controller="Venues" asp-action="Index" class="btn btn-outline-secondary rounded-pill px-4">Full Directory</a>
     </div>
 </section>
 
-<!-- TOP RATED SPOTS -->
 <section class="mb-5">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <div>
             <h2 class="h3 fw-bold mb-1">Top Rated Spots</h2>
             <p class="text-muted mb-0">Standout hangouts and study spaces rated highest by the community.</p>
         </div>
-        <a asp-action="Index" asp-route-sort="rating" class="btn btn-sm btn-outline-dark rounded-pill px-3">View All →</a>
+        <a asp-controller="Venues" asp-action="Index" asp-route-sort="rating" class="btn btn-sm btn-outline-dark rounded-pill px-3">View All →</a>
     </div>
 
     @if (!topRated.Any())
@@ -40,18 +39,21 @@
         <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
             @foreach (var spot in topRated)
             {
-                var avg = spot.Reviews!.Average(r => r.Rating);
+                var hasReviews = spot.Reviews != null && spot.Reviews.Any();
+                var avg = hasReviews ? spot.Reviews!.Average(r => r.Rating) : 0.0;
                 <div class="col">
                     <div class="card h-100 border rounded-4 shadow-sm">
                         <div class="card-body d-flex flex-column p-4">
                             <div class="d-flex justify-content-between align-items-center mb-2">
                                 <span class="badge bg-light text-dark border">@spot.Category</span>
-                                <span class="badge bg-dark">@avg.ToString("0.0") / 5 (@spot.Reviews!.Count)</span>
+                                <span class="badge bg-dark">
+                                    @(hasReviews ? $"{avg:0.0} / 5 ({spot.Reviews!.Count})" : "No ratings yet")
+                                </span>
                             </div>
                             <h3 class="h5 fw-bold mb-1">@spot.VenueName</h3>
                             <p class="text-muted small mb-3">@spot.Address</p>
                             <div class="mt-auto pt-2">
-                                <a asp-action="Details" asp-route-id="@spot.VenueID" class="btn btn-sm btn-dark px-3">Explore Spot</a>
+                                <a asp-controller="Venues" asp-action="Details" asp-route-id="@spot.VenueID" class="btn btn-sm btn-dark px-3">Explore Spot</a>
                             </div>
                         </div>
                     </div>
@@ -61,14 +63,13 @@
     }
 </section>
 
-<!-- MALUWAG RIGHT NOW -->
 <section class="mb-5">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <div>
             <h2 class="h3 fw-bold mb-1">Maluwag Right Now</h2>
             <p class="text-muted mb-0">Open, unpacked spots ideal for quick cramming sessions or spontaneous barkada hangouts.</p>
         </div>
-        <a asp-action="Index" asp-route-sort="maluwag" class="btn btn-sm btn-outline-dark rounded-pill px-3">View All →</a>
+        <a asp-controller="Venues" asp-action="Index" asp-route-sort="maluwag" class="btn btn-sm btn-outline-dark rounded-pill px-3">View All →</a>
     </div>
 
     @if (!maluwagSpots.Any())
@@ -90,7 +91,7 @@
                             <h3 class="h5 fw-bold mb-1">@spot.VenueName</h3>
                             <p class="text-muted small mb-3">@spot.Address</p>
                             <div class="mt-auto pt-2">
-                                <a asp-action="Details" asp-route-id="@spot.VenueID" class="btn btn-sm btn-dark px-3">Explore Spot</a>
+                                <a asp-controller="Venues" asp-action="Details" asp-route-id="@spot.VenueID" class="btn btn-sm btn-dark px-3">Explore Spot</a>
                             </div>
                         </div>
                     </div>
@@ -100,14 +101,13 @@
     }
 </section>
 
-<!-- RECENTLY UPDATED -->
 <section class="mb-4">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <div>
             <h2 class="h3 fw-bold mb-1">Recently Updated</h2>
             <p class="text-muted mb-0">Freshly added spots and recent crowd/status updates.</p>
         </div>
-        <a asp-action="Index" asp-route-sort="recent" class="btn btn-sm btn-outline-dark rounded-pill px-3">View All →</a>
+        <a asp-controller="Venues" asp-action="Index" asp-route-sort="recent" class="btn btn-sm btn-outline-dark rounded-pill px-3">View All →</a>
     </div>
 
     @if (!recentlyUpdated.Any())
@@ -130,7 +130,7 @@
                             <p class="text-muted small mb-2">@spot.Address</p>
                             <p class="text-muted small mb-3">Updated @spot.UpdatedAt.ToLocalTime().ToString("MMM dd, yyyy")</p>
                             <div class="mt-auto pt-2">
-                                <a asp-action="Details" asp-route-id="@spot.VenueID" class="btn btn-sm btn-dark px-3">Explore Spot</a>
+                                <a asp-controller="Venues" asp-action="Details" asp-route-id="@spot.VenueID" class="btn btn-sm btn-dark px-3">Explore Spot</a>
                             </div>
                         </div>
                     </div>
