@@ -1,0 +1,70 @@
+@model List<Tambayan.Models.Venue>
+@{
+    ViewData["Title"] = "My Place Submissions";
+}
+<div class="sheet">
+
+    @if (TempData["SubmissionMessage"] is string msg)
+    {
+        <div class="alert alert-info">@msg</div>
+    }
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h1 class="h4 fw-bold mb-0">My Place Submissions</h1>
+        <a asp-controller="Venues" asp-action="Create" class="btn btn-sm btn-dark rounded-pill px-3">+ Add a Place</a>
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <p class="text-muted">You haven't submitted any place yet. Use "Add a Place" to suggest one. An admin reviews every submission before it goes live.</p>
+    }
+    else
+    {
+        <div class="d-flex flex-column gap-3">
+            @foreach (var v in Model)
+            {
+                var badge = v.ApprovalStatus switch
+                {
+                    SubmissionStatus.Approved => "bg-success",
+                    SubmissionStatus.Rejected => "bg-danger",
+                    _ => "bg-warning text-dark"
+                };
+                var label = v.ApprovalStatus == SubmissionStatus.Pending ? "Waiting for review" : v.ApprovalStatus;
+
+                <div class="card border rounded-4 shadow-sm">
+                    <div class="card-body p-4">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            @if (v.ApprovalStatus == SubmissionStatus.Rejected)
+                            {
+                                <span class="fw-bold">@v.VenueName</span>
+                            }
+                            else
+                            {
+                                <a asp-controller="Venues" asp-action="Details" asp-route-id="@v.VenueID" class="fw-bold text-decoration-none">@v.VenueName</a>
+                            }
+                            <span class="badge @badge">@label</span>
+                        </div>
+                        <div class="small text-muted">@v.Category &middot; @v.Address</div>
+                        <div class="small text-muted">Submitted @v.SubmittedAt.ToLocalTime().ToString("MMM dd, yyyy h:mm tt")</div>
+
+                        @if (v.ApprovalStatus == SubmissionStatus.Approved && v.ReviewedAt is not null)
+                        {
+                            <div class="small mt-2 text-success">Approved @v.ReviewedAt.Value.ToLocalTime().ToString("MMM dd, yyyy") &mdash; it's live in the directory.</div>
+                        }
+                        else if (v.ApprovalStatus == SubmissionStatus.Rejected)
+                        {
+                            <div class="alert alert-danger small mt-3 mb-0">
+                                <strong>Reason from the admin:</strong> @v.ReviewNote
+                                <div class="mt-2">You can fix the details and <a asp-controller="Venues" asp-action="Create">submit the place again</a>.</div>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="small mt-2 text-muted">An admin is checking this place. You'll get a notification once it's approved or rejected.</div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

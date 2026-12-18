@@ -51,6 +51,7 @@
                         <li class="nav-item">
                             <a class="nav-link @Active("Friends")" asp-controller="Friends" asp-action="Index">Friends</a>
                         </li>
+                        @await Component.InvokeAsync("AdminReviewLinks")
                     }
                 </ul>
 
@@ -58,6 +59,7 @@
                     @if (User.Identity?.IsAuthenticated == true)
                     {
                         <a asp-controller="Venues" asp-action="Create" class="btn btn-nav btn-nav--ghost">+ Add a Place</a>
+                        @await Component.InvokeAsync("NotificationBell")
                         @await Component.InvokeAsync("ProfileBadge")
                         <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
                             @Html.AntiForgeryToken()

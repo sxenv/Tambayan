@@ -27,7 +27,7 @@ public class MyPlacesController(ApplicationDbContext context) : Controller
         var userId = User.GetUserId();
         if (userId <= 0) return Forbid();
         if (rating < 1 || rating > 5) return BadRequest();
-        if (!await context.Venues.AnyAsync(v => v.VenueID == venueId)) return NotFound();
+        if (!await context.Venues.AnyAsync(v => v.VenueID == venueId && v.ApprovalStatus == SubmissionStatus.Approved)) return NotFound();
 
         var entries = await context.PlaceEntries
             .Where(p => p.UserID == userId && p.VenueID == venueId
@@ -157,7 +157,7 @@ public class MyPlacesController(ApplicationDbContext context) : Controller
     {
         var userId = User.GetUserId();
         if (userId <= 0) return Forbid();
-        if (!await context.Venues.AnyAsync(v => v.VenueID == venueId)) return NotFound();
+        if (!await context.Venues.AnyAsync(v => v.VenueID == venueId && v.ApprovalStatus == SubmissionStatus.Approved)) return NotFound();
 
         var existing = await context.PlaceEntries.FirstOrDefaultAsync(p =>
             p.UserID == userId && p.VenueID == venueId && p.ListType == type);

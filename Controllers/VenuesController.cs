@@ -48,6 +48,7 @@ public class VenuesController(ApplicationDbContext context) : Controller
 
         var query = context.Venues
             .AsNoTracking()
+            .Approved()
             .Include(v => v.Reviews)
             .Include(v => v.CrowdPulses)
             .AsQueryable();
@@ -101,6 +102,7 @@ public class VenuesController(ApplicationDbContext context) : Controller
         // The Explore view reads these three lists from ViewData.
         ViewData["TopRatedSpots"] = await context.Venues
             .AsNoTracking()
+            .Approved()
             .Include(v => v.Reviews)
             .Where(v => v.Reviews.Any())
             .OrderByDescending(v => v.Reviews.Average(r => r.Rating))
@@ -109,6 +111,7 @@ public class VenuesController(ApplicationDbContext context) : Controller
 
         ViewData["MaluwagRightNow"] = await context.Venues
             .AsNoTracking()
+            .Approved()
             .Where(v => v.OfficialStatus == "Maluwag")
             .OrderByDescending(v => v.UpdatedAt)
             .Take(6)
@@ -116,6 +119,7 @@ public class VenuesController(ApplicationDbContext context) : Controller
 
         ViewData["RecentlyUpdated"] = await context.Venues
             .AsNoTracking()
+            .Approved()
             .OrderByDescending(v => v.UpdatedAt)
             .Take(6)
             .ToListAsync();
@@ -139,6 +143,7 @@ public class VenuesController(ApplicationDbContext context) : Controller
     }
 
     // POST: /Venues/Create
+    // Regular users' places go to the admins first ("Pending"). Only admins publish directly.
     [HttpPost]
     [Authorize]
     [ValidateAntiForgeryToken]
@@ -148,28 +153,50 @@ public class VenuesController(ApplicationDbContext context) : Controller
         if (currentUserId <= 0)
             return Challenge();
 
+        var now = DateTime.UtcNow;
+        var isAdmin = User.IsInRole(Roles.Admin);
+
+        // Set by the server so nobody can fake them from the form.
         // OwnerID is only "who added it" until an admin approves an ownership claim.
-        // These are set by the server so nobody can fake them from the form.
+        venue.VenueID = 0;
         venue.OwnerID = currentUserId;
+        venue.SubmittedByID = currentUserId;
+        venue.SubmittedAt = now;
         venue.IsOwnerVerified = false;
         venue.OfficialStatusUpdatedAt = default;
+        venue.ApprovalStatus = isAdmin ? SubmissionStatus.Approved : SubmissionStatus.Pending;
+        venue.ReviewedAt = isAdmin ? now : null;
+        venue.ReviewedByID = isAdmin ? currentUserId : null;
+        venue.ReviewNote = null;
+
+        ModelState.Remove(nameof(Venue.ApprovalStatus));
+        ModelState.Remove(nameof(Venue.ReviewNote));
 
         if (!ModelState.IsValid)
             return View(venue);
 
-        venue.UpdatedAt = DateTime.UtcNow;
+        venue.UpdatedAt = now;
         context.Venues.Add(venue);
 
-        if (currentUserId > 0)
+        // Scouts get their +1 ScoutPoint when a place is approved (see PlaceSubmissionsController).
+        // Admin posts are live immediately, so the point is given right away.
+        if (isAdmin)
         {
             var submitter = await context.Users.FindAsync(currentUserId);
             if (submitter is not null)
-            {
                 submitter.ScoutPoints += 1;
-            }
         }
+
         await context.SaveChangesAsync();
-        return RedirectToAction(nameof(Index));
+
+        if (isAdmin)
+        {
+            TempData["ClaimMessage"] = "Place published.";
+            return RedirectToAction(nameof(Details), new { id = venue.VenueID });
+        }
+
+        TempData["SubmissionMessage"] = "Thanks! Your place was submitted and is waiting for admin approval. We'll notify you once it's approved or rejected.";
+        return RedirectToAction("Mine", "PlaceSubmissions");
     }
 
     // GET: Venues/Details/5
@@ -185,6 +212,17 @@ public class VenuesController(ApplicationDbContext context) : Controller
 
         if (venue is null)
             return NotFound();
+
+        // Pending / rejected places are only visible to whoever submitted them and to admins
+        if (!venue.IsApproved)
+        {
+            var viewerId = User.GetUserId();
+            var canSee = User.IsInRole(Roles.Admin)
+                         || (viewerId > 0 && (venue.SubmittedByID == viewerId || venue.OwnerID == viewerId));
+            if (!canSee)
+                return NotFound();
+        }
+
 
         // Separate query so the "last hour" count isn't limited by the Take(10) above
         var cutoff = DateTime.UtcNow.AddMinutes(-60);

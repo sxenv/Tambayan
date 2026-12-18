@@ -41,7 +41,7 @@
                                 <button type="submit" class="btn btn-sm btn-success">Approve</button>
                             </form>
                             <form asp-action="Reject" asp-route-id="@c.ClaimID" method="post" class="d-flex gap-2 flex-grow-1">
-                                <input type="text" name="reviewNote" class="form-control form-control-sm" placeholder="Reason (optional)" maxlength="500" />
+                                <input type="text" name="reviewNote" class="form-control form-control-sm" placeholder="Reason for rejecting (required, the claimant will see this)" maxlength="500" required />
                                 <button type="submit" class="btn btn-sm btn-outline-danger">Reject</button>
                             </form>
                         </div>

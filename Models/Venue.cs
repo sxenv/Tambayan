@@ -27,6 +27,21 @@ public class Venue
 
     public bool IsVerifiedOwner(int userId) => IsOwnerVerified && userId > 0 && OwnerID == userId;
 
+    // ---- Admin approval ----
+    // New places start as "Pending" and are hidden from the public until an admin approves them.
+    [Required, StringLength(20)]
+    public string ApprovalStatus { get; set; } = SubmissionStatus.Pending;   // Pending, Approved, Rejected
+
+    public int? SubmittedByID { get; set; }                  // who added it (OwnerID changes once a claim is approved)
+    public DateTime SubmittedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? ReviewedAt { get; set; }
+    public int? ReviewedByID { get; set; }
+
+    [StringLength(500)]
+    public string? ReviewNote { get; set; }                  // the admin's reason when rejected
+
+    public bool IsApproved => ApprovalStatus == SubmissionStatus.Approved;
+
     [StringLength(200)]
     public string? VibeTags { get; set; } // e.g., Wi-Fi, Outlets, Quiet
 

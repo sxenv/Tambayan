@@ -1,0 +1,58 @@
+@model List<Tambayan.Models.PlaceReviewRow>
+@{
+    ViewData["Title"] = "Review Place Submissions";
+}
+<div class="sheet">
+
+    @if (TempData["ReviewMessage"] is string msg)
+    {
+        <div class="alert alert-info">@msg</div>
+    }
+
+    <h1 class="h4 fw-bold mb-3">Pending Place Submissions (@Model.Count)</h1>
+
+    @if (Model.Count == 0)
+    {
+        <p class="text-muted">Nothing is waiting for review.</p>
+    }
+    else
+    {
+        <div class="d-flex flex-column gap-3">
+            @foreach (var row in Model)
+            {
+                var v = row.Venue;
+                <div class="card border rounded-4 shadow-sm">
+                    <div class="card-body p-4">
+                        <div class="d-flex justify-content-between flex-wrap gap-2 mb-2">
+                            <div class="d-flex align-items-center gap-2">
+                                <a asp-controller="Venues" asp-action="Details" asp-route-id="@v.VenueID" class="fw-bold text-decoration-none">@v.VenueName</a>
+                                @if (row.PossibleDuplicate)
+                                {
+                                    <span class="badge bg-warning text-dark" title="A live place already has this name">Possible duplicate</span>
+                                }
+                            </div>
+                            <span class="small text-muted">@v.SubmittedAt.ToLocalTime().ToString("MMM dd, yyyy h:mm tt")</span>
+                        </div>
+                        <div class="small text-muted mb-2">@v.Address</div>
+                        <div class="small">Category: <strong>@v.Category</strong> &middot; Crowd status: <strong>@v.OfficialStatus</strong></div>
+                        @if (!string.IsNullOrWhiteSpace(v.VibeTags))
+                        {
+                            <div class="small">Tags: @v.VibeTags</div>
+                        }
+                        <div class="small">Submitted by: <strong>@row.SubmitterName</strong> (@row.SubmitterEmail)</div>
+
+                        <div class="d-flex flex-wrap gap-2 mt-3">
+                            <form asp-action="Approve" asp-route-id="@v.VenueID" method="post">
+                                <button type="submit" class="btn btn-sm btn-success">Approve</button>
+                            </form>
+                            <form asp-action="Reject" asp-route-id="@v.VenueID" method="post" class="d-flex gap-2 flex-grow-1">
+                                <input type="text" name="reviewNote" class="form-control form-control-sm" placeholder="Reason for rejecting (required, the submitter will see this)" maxlength="500" required />
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Reject</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
