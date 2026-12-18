@@ -1,0 +1,63 @@
+@model Tambayan.Models.Venue
+@{
+    var reviewCount = Model.Reviews?.Count ?? 0;
+    var avgRating = reviewCount > 0 ? Model.Reviews!.Average(r => r.Rating) : 0;
+    var filledStars = (int)Math.Round(avgRating, MidpointRounding.AwayFromZero);
+    var tags = (Model.VibeTags ?? string.Empty)
+        .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        .Take(3);
+}
+<article class="photo-card">
+    @if (Model.ImageUrl is not null)
+    {
+        <img class="photo-card__img" src="@Model.ImageUrl" alt="Photo of @Model.VenueName" loading="lazy" />
+    }
+    else
+    {
+        <div class="photo-card__img photo-card__img--empty" aria-hidden="true"></div>
+    }
+
+    <span class="crowd crowd--@Model.OfficialStatus.ToLowerInvariant() photo-card__crowd">@Model.OfficialStatus</span>
+
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        var savedIds = ViewBag.SavedVenueIds as HashSet<int> ?? new HashSet<int>();
+        if (savedIds.Contains(Model.VenueID))
+        {
+            <div class="photo-card__save">
+                <a asp-controller="SpotLists" asp-action="Index" class="btn btn-sm btn-dark">&#10003; Saved</a>
+            </div>
+        }
+        else
+        {
+            <form asp-controller="SpotLists" asp-action="Create" method="post" class="photo-card__save">
+                <input type="hidden" name="VenueID" value="@Model.VenueID" />
+                <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+                <button type="submit" class="btn btn-sm btn-light">Save</button>
+            </form>
+        }
+    }
+
+    <div class="photo-card__info">
+        <h2 class="photo-card__name">
+            <a asp-controller="Venues" asp-action="Details" asp-route-id="@Model.VenueID">@Model.VenueName</a>
+        </h2>
+        <p class="photo-card__place">&#128205; @Model.Address</p>
+
+        <div class="photo-card__chips">
+            <span>@Model.Category</span>
+            @foreach (var t in tags)
+            {
+                <span>@t</span>
+            }
+        </div>
+
+        <div class="photo-card__stars" aria-label="@(reviewCount > 0 ? $"Rated {avgRating:0.0} out of 5" : "No ratings yet")">
+            @for (var i = 1; i <= 5; i++)
+            {
+                <span class="@(i <= filledStars ? "is-on" : "")">&#9733;</span>
+            }
+            <small>@(reviewCount > 0 ? $"{avgRating:0.0} ({reviewCount})" : "No ratings yet")</small>
+        </div>
+    </div>
+</article>

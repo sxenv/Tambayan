@@ -42,11 +42,58 @@
     <div class="alert alert-info">@claimMessage</div>
 }
 
+@if (!Model.IsApproved)
+{
+    var isRejected = Model.ApprovalStatus == SubmissionStatus.Rejected;
+    <div class="card border rounded-4 shadow-sm mb-4 overflow-hidden">
+        @if (Model.ImageUrl is not null)
+        {
+            <img src="@Model.ImageUrl" alt="Photo of @Model.VenueName" class="w-100" style="max-height:380px;object-fit:cover;" />
+        }
+        <div class="card-body p-4 p-md-5">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                <span class="badge bg-light text-dark border px-3 py-2">@Model.Category</span>
+                <span class="badge @(isRejected ? "bg-danger" : "bg-warning text-dark") px-3 py-2">@(isRejected ? "Rejected" : "Waiting for admin approval")</span>
+            </div>
+            <h1 class="display-6 fw-bold mb-2">@Model.VenueName</h1>
+            <p class="text-muted fs-6 mb-3">@Model.Address</p>
+            @if (tags.Length > 0)
+            {
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    @foreach (var tag in tags)
+                    {
+                        <span class="badge rounded-pill bg-light text-dark border px-3 py-2">#@tag</span>
+                    }
+                </div>
+            }
+
+            @if (isRejected)
+            {
+                <div class="alert alert-danger small mb-0">
+                    <strong>This place was not approved.</strong> Reason from the admin: @Model.ReviewNote
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-warning small mb-0">
+                    This place isn't public yet. Only you and the admins can see this page until it's approved.
+                </div>
+            }
+        </div>
+    </div>
+    <a asp-controller="PlaceSubmissions" asp-action="Mine" class="small">View my place submissions</a>
+    return;
+}
+
 <div class="row g-4">
     <!-- LEFT COLUMN: Spot Profile, Q&A, and Reviews -->
     <div class="col-lg-8">
         <!-- Hero Spot Card -->
-        <div class="card border rounded-4 shadow-sm mb-4">
+        <div class="card border rounded-4 shadow-sm mb-4 overflow-hidden">
+            @if (Model.ImageUrl is not null)
+            {
+                <img src="@Model.ImageUrl" alt="Photo of @Model.VenueName" class="w-100" style="max-height:380px;object-fit:cover;" />
+            }
             <div class="card-body p-4 p-md-5">
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                     <div class="d-flex align-items-center gap-2">
@@ -130,6 +177,9 @@
                         @foreach (var q in questions)
                         {
                             <div class="p-3 rounded-3 bg-light border">
+                                <p class="small text-muted mb-1">
+                                    <a asp-controller="Profile" asp-action="Index" asp-route-id="@q.AskedByUserID" class="text-decoration-none">@(q.AskedByUser?.FullName ?? "Scout")</a> asked
+                                </p>
                                 <p class="fw-semibold mb-2">Q: @q.QuestionText</p>
                                 @if (!string.IsNullOrWhiteSpace(q.AnswerText))
                                 {
@@ -201,7 +251,10 @@
                         {
                             <div class="border-bottom pb-3">
                                 <div class="d-flex justify-content-between align-items-center mb-1">
-                                    <span class="badge bg-dark">Rating: @rev.Rating / 5</span>
+                                    <span>
+                                        <a asp-controller="Profile" asp-action="Index" asp-route-id="@rev.UserID" class="fw-semibold text-decoration-none text-dark">@(rev.User?.FullName ?? "Scout")</a>
+                                        <span class="badge bg-dark ms-1">Rating: @rev.Rating / 5</span>
+                                    </span>
                                     <span class="text-muted small">@rev.VisitDate.ToString("MMM dd, yyyy")</span>
                                 </div>
                                 <p class="mb-0 small">@rev.Comment</p>
@@ -215,8 +268,9 @@
 
     <!-- RIGHT COLUMN: Bookmark, Official Status, Community Crowd Pulse -->
     <div class="col-lg-4">
-        <!-- Save to Spot List -->
-        @if (User.Identity?.IsAuthenticated == true)
+        @await Component.InvokeAsync("PlaceActions", new { venueId = Model.VenueID })
+        <!-- Save to Spot List (hidden once this spot is already saved) -->
+        @if (User.Identity?.IsAuthenticated == true && ViewBag.IsSaved != true)
         {
             <div class="card border rounded-4 shadow-sm mb-4">
                 <div class="card-body p-4">

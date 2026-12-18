@@ -26,6 +26,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 
 builder.Services.AddAuthorization();
 builder.Services.AddScoped<IVenuePulseService, VenuePulseService>();
+builder.Services.AddScoped<INotificationService, NotificationService>();
 
 // Login protection (counts failed log ins; see Services/LoginAttemptTracker.cs)
 builder.Services.AddMemoryCache();

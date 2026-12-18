@@ -363,4 +363,6 @@ MigrationBackup/
 FodyWeavers.xsd
 
 App_Data/
+
 /wwwroot/js
+wwwroot/uploads/

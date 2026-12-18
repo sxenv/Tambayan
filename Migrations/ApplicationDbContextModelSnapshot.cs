@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261218095254_AddAuthAndAccountFields";
+    public override string LastMigrationId => "20261218200907_AddAuthAndAccountFields";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -93,6 +93,49 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("Friendships");
+            });
+
+        modelBuilder.Entity("Tambayan.Models.Notification", b =>
+            {
+                var notificationID = b.Property<int>("NotificationID")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(notificationID);
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<bool>("IsRead")
+                    .HasColumnType("bit");
+
+                b.Property<string>("Link")
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
+                b.Property<string>("Message")
+                    .IsRequired()
+                    .HasMaxLength(1000)
+                    .HasColumnType("nvarchar(1000)");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(120)
+                    .HasColumnType("nvarchar(120)");
+
+                b.Property<string>("Type")
+                    .IsRequired()
+                    .HasMaxLength(30)
+                    .HasColumnType("nvarchar(30)");
+
+                b.Property<int>("UserID")
+                    .HasColumnType("int");
+
+                b.HasKey("NotificationID");
+
+                b.HasIndex("UserID", "IsRead");
+
+                b.ToTable("Notifications");
             });
 
         modelBuilder.Entity("Tambayan.Models.OwnershipClaim", b =>
@@ -292,10 +335,21 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(200)
                     .HasColumnType("nvarchar(200)");
 
+                b.Property<string>("ApprovalStatus")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)")
+                    .HasDefaultValue("Approved");
+
                 b.Property<string>("Category")
                     .IsRequired()
                     .HasMaxLength(60)
                     .HasColumnType("nvarchar(60)");
+
+                b.Property<string>("ImageFileName")
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
 
                 b.Property<bool>("IsOwnerVerified")
                     .HasColumnType("bit");
@@ -309,6 +363,22 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("datetime2");
 
                 b.Property<int>("OwnerID")
+                    .HasColumnType("int");
+
+                b.Property<string>("ReviewNote")
+                    .HasMaxLength(500)
+                    .HasColumnType("nvarchar(500)");
+
+                b.Property<DateTime?>("ReviewedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<int?>("ReviewedByID")
+                    .HasColumnType("int");
+
+                b.Property<DateTime>("SubmittedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<int?>("SubmittedByID")
                     .HasColumnType("int");
 
                 b.Property<DateTime>("UpdatedAt")
@@ -434,6 +504,15 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Addressee");
 
                 b.Navigation("Requester");
+            });
+
+        modelBuilder.Entity("Tambayan.Models.Notification", b =>
+            {
+                b.HasOne("Tambayan.Models.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserID")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("Tambayan.Models.OwnershipClaim", b =>

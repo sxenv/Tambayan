@@ -4,11 +4,12 @@ using Microsoft.EntityFrameworkCore;
 using Tambayan.Data;
 using Tambayan.Helpers;
 using Tambayan.Models;
+using Tambayan.Services;
 
 namespace Tambayan.Controllers;
 
 [Authorize]
-public class OwnershipClaimsController(ApplicationDbContext context, IWebHostEnvironment env) : Controller
+public class OwnershipClaimsController(ApplicationDbContext context, IWebHostEnvironment env, INotificationService notifications) : Controller
 {
     private const long MaxProofBytes = 5 * 1024 * 1024;   // 5 MB
     private static readonly string[] AllowedExtensions = [".pdf", ".jpg", ".jpeg", ".png"];
@@ -33,7 +34,7 @@ public class OwnershipClaimsController(ApplicationDbContext context, IWebHostEnv
     public async Task<IActionResult> Create(int venueId)
     {
         var venue = await context.Venues.AsNoTracking().FirstOrDefaultAsync(v => v.VenueID == venueId);
-        if (venue is null) return NotFound();
+        if (venue is null || !venue.IsApproved) return NotFound();
 
         if (venue.IsOwnerVerified)
         {
@@ -58,7 +59,7 @@ public class OwnershipClaimsController(ApplicationDbContext context, IWebHostEnv
     public async Task<IActionResult> Create(int venueId, string? businessName, string? proofType, string? notes, IFormFile? proof)
     {
         var venue = await context.Venues.AsNoTracking().FirstOrDefaultAsync(v => v.VenueID == venueId);
-        if (venue is null) return NotFound();
+        if (venue is null || !venue.IsApproved) return NotFound();
 
         var userId = User.GetUserId();
         if (userId <= 0) return Challenge();
@@ -228,6 +229,13 @@ public class OwnershipClaimsController(ApplicationDbContext context, IWebHostEnv
         claim.Venue.OfficialStatusUpdatedAt = default;   // owner hasn't posted a status yet
         claim.Venue.UpdatedAt = now;
 
+        notifications.Add(
+            claim.UserID,
+            NotificationTypes.ClaimApproved,
+            "Ownership claim approved",
+            $"You're now the verified owner of \"{claim.Venue.VenueName}\". You can edit the listing and post its official crowd status.",
+            Url.Action("Details", "Venues", new { id = claim.VenueID }));
+
         // Any other pending claims for the same place are closed
         var others = await context.Set<OwnershipClaim>()
             .Where(c => c.VenueID == claim.VenueID && c.ClaimID != id && c.Status == "Pending")
@@ -238,6 +246,13 @@ public class OwnershipClaimsController(ApplicationDbContext context, IWebHostEnv
             other.ReviewedAt = now;
             other.ReviewedByID = reviewerId;
             other.ReviewNote = "Another ownership claim for this place was approved.";
+
+            notifications.Add(
+                other.UserID,
+                NotificationTypes.ClaimRejected,
+                "Ownership claim not approved",
+                $"Your claim for \"{claim.Venue.VenueName}\" was closed. Reason from the admin: {other.ReviewNote}",
+                Url.Action("Mine", "OwnershipClaims"));
         }
 
         await context.SaveChangesAsync();
@@ -250,7 +265,9 @@ public class OwnershipClaimsController(ApplicationDbContext context, IWebHostEnv
     [Authorize(Roles = Roles.Admin)]
     public async Task<IActionResult> Reject(int id, string? reviewNote)
     {
-        var claim = await context.Set<OwnershipClaim>().FirstOrDefaultAsync(c => c.ClaimID == id);
+        var claim = await context.Set<OwnershipClaim>()
+            .Include(c => c.Venue)
+            .FirstOrDefaultAsync(c => c.ClaimID == id);
         if (claim is null) return NotFound();
 
         if (claim.Status != "Pending")
@@ -260,15 +277,27 @@ public class OwnershipClaimsController(ApplicationDbContext context, IWebHostEnv
         }
 
         reviewNote = reviewNote?.Trim();
-        if (reviewNote is { Length: > 500 }) reviewNote = reviewNote[..500];
+        if (string.IsNullOrWhiteSpace(reviewNote))
+        {
+            TempData["ReviewMessage"] = "Please write a reason so the claimant knows what to fix.";
+            return RedirectToAction(nameof(Review));
+        }
+        if (reviewNote.Length > 500) reviewNote = reviewNote[..500];
 
         claim.Status = "Rejected";
         claim.ReviewedAt = DateTime.UtcNow;
         claim.ReviewedByID = User.GetUserId();
-        claim.ReviewNote = string.IsNullOrWhiteSpace(reviewNote) ? null : reviewNote;
+        claim.ReviewNote = reviewNote;
+
+        notifications.Add(
+            claim.UserID,
+            NotificationTypes.ClaimRejected,
+            "Ownership claim rejected",
+            $"Your claim for \"{claim.Venue?.VenueName ?? "this place"}\" was rejected. Reason from the admin: {reviewNote} You can submit a new claim with clearer proof.",
+            Url.Action("Mine", "OwnershipClaims"));
 
         await context.SaveChangesAsync();
-        TempData["ReviewMessage"] = "Claim rejected.";
+        TempData["ReviewMessage"] = "Claim rejected and the claimant was notified.";
         return RedirectToAction(nameof(Review));
     }
 

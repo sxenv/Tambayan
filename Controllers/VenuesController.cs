@@ -7,7 +7,7 @@ using Tambayan.Models;
 
 namespace Tambayan.Controllers;
 
-public class VenuesController(ApplicationDbContext context) : Controller
+public class VenuesController(ApplicationDbContext context, IWebHostEnvironment env) : Controller
 {
     // GET: /Venues or /Venues/Index
     public async Task<IActionResult> Index(
@@ -48,6 +48,7 @@ public class VenuesController(ApplicationDbContext context) : Controller
 
         var query = context.Venues
             .AsNoTracking()
+            .Approved()
             .Include(v => v.Reviews)
             .Include(v => v.CrowdPulses)
             .AsQueryable();
@@ -92,12 +93,49 @@ public class VenuesController(ApplicationDbContext context) : Controller
         ViewData["CurrentSort"] = normalizedSort;
 
         var venues = await query.ToListAsync();
+
+        // Which spots the logged-in user already saved (the card button turns into "Saved")
+        var currentUserId = User.GetUserId();
+        ViewBag.SavedVenueIds = currentUserId > 0
+            ? (await context.SpotLists
+                .AsNoTracking()
+                .Where(s => s.UserID == currentUserId)
+                .Select(s => s.VenueID)
+                .ToListAsync())
+                .ToHashSet()
+            : new HashSet<int>();
+
         return View(venues);
     }
 
     [HttpGet]
-    public IActionResult Explore()
+    public async Task<IActionResult> Explore()
     {
+        // The Explore view reads these three lists from ViewData.
+        ViewData["TopRatedSpots"] = await context.Venues
+            .AsNoTracking()
+            .Approved()
+            .Include(v => v.Reviews)
+            .Where(v => v.Reviews.Any())
+            .OrderByDescending(v => v.Reviews.Average(r => r.Rating))
+            .Take(6)
+            .ToListAsync();
+
+        ViewData["MaluwagRightNow"] = await context.Venues
+            .AsNoTracking()
+            .Approved()
+            .Where(v => v.OfficialStatus == "Maluwag")
+            .OrderByDescending(v => v.UpdatedAt)
+            .Take(6)
+            .ToListAsync();
+
+        ViewData["RecentlyUpdated"] = await context.Venues
+            .AsNoTracking()
+            .Approved()
+            .OrderByDescending(v => v.UpdatedAt)
+            .Take(6)
+            .ToListAsync();
+
         return View();
     }
 
@@ -117,37 +155,77 @@ public class VenuesController(ApplicationDbContext context) : Controller
     }
 
     // POST: /Venues/Create
+    // Regular users' places go to the admins first ("Pending"). Only admins publish directly.
     [HttpPost]
     [Authorize]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(Venue venue)
+    [RequestSizeLimit(6 * 1024 * 1024)]
+    public async Task<IActionResult> Create(Venue venue, IFormFile? photo)
     {
         var currentUserId = User.GetUserId();
         if (currentUserId <= 0)
             return Challenge();
 
+        var now = DateTime.UtcNow;
+        var isAdmin = User.IsInRole(Roles.Admin);
+
+        // Set by the server so nobody can fake them from the form.
         // OwnerID is only "who added it" until an admin approves an ownership claim.
-        // These are set by the server so nobody can fake them from the form.
+        venue.VenueID = 0;
         venue.OwnerID = currentUserId;
+        venue.SubmittedByID = currentUserId;
+        venue.SubmittedAt = now;
         venue.IsOwnerVerified = false;
         venue.OfficialStatusUpdatedAt = default;
+        venue.ApprovalStatus = isAdmin ? SubmissionStatus.Approved : SubmissionStatus.Pending;
+        venue.ReviewedAt = isAdmin ? now : null;
+        venue.ReviewedByID = isAdmin ? currentUserId : null;
+        venue.ReviewNote = null;
+
+        ModelState.Remove(nameof(Venue.ApprovalStatus));
+        ModelState.Remove(nameof(Venue.ReviewNote));
+        ModelState.Remove(nameof(Venue.ImageFileName));
+        venue.ImageFileName = null;
+
+        // The photo is required when adding a place
+        var photoError = await VenueImageStorage.ValidateAsync(photo);
+        if (photoError is not null)
+            ModelState.AddModelError("photo", photoError);
 
         if (!ModelState.IsValid)
             return View(venue);
 
-        venue.UpdatedAt = DateTime.UtcNow;
+        venue.UpdatedAt = now;
+        venue.ImageFileName = await VenueImageStorage.SaveAsync(photo!, env);
         context.Venues.Add(venue);
 
-        if (currentUserId > 0)
+        // Scouts get their +1 ScoutPoint when a place is approved (see PlaceSubmissionsController).
+        // Admin posts are live immediately, so the point is given right away.
+        if (isAdmin)
         {
             var submitter = await context.Users.FindAsync(currentUserId);
             if (submitter is not null)
-            {
                 submitter.ScoutPoints += 1;
-            }
         }
-        await context.SaveChangesAsync();
-        return RedirectToAction(nameof(Index));
+
+        try
+        {
+            await context.SaveChangesAsync();
+        }
+        catch
+        {
+            VenueImageStorage.Delete(venue.ImageFileName, env);   // don't leave an orphan photo
+            throw;
+        }
+
+        if (isAdmin)
+        {
+            TempData["ClaimMessage"] = "Place published.";
+            return RedirectToAction(nameof(Details), new { id = venue.VenueID });
+        }
+
+        TempData["SubmissionMessage"] = "Thanks! Your place was submitted and is waiting for admin approval. We'll notify you once it's approved or rejected.";
+        return RedirectToAction("Mine", "PlaceSubmissions");
     }
 
     // GET: Venues/Details/5
@@ -157,12 +235,23 @@ public class VenuesController(ApplicationDbContext context) : Controller
         var venue = await context.Venues
             .AsNoTracking()
             .Include(v => v.CrowdPulses.OrderByDescending(p => p.CheckedInAt).Take(10))
-            .Include(v => v.Reviews.OrderByDescending(r => r.VisitDate))
-            .Include(v => v.Questions.OrderByDescending(q => q.QuestionID))
+            .Include(v => v.Reviews.OrderByDescending(r => r.VisitDate)).ThenInclude(r => r.User)
+            .Include(v => v.Questions.OrderByDescending(q => q.QuestionID)).ThenInclude(q => q.AskedByUser)
             .FirstOrDefaultAsync(v => v.VenueID == id);
-        
+
         if (venue is null)
             return NotFound();
+
+        // Pending / rejected places are only visible to whoever submitted them and to admins
+        if (!venue.IsApproved)
+        {
+            var viewerId = User.GetUserId();
+            var canSee = User.IsInRole(Roles.Admin)
+                         || (viewerId > 0 && (venue.SubmittedByID == viewerId || venue.OwnerID == viewerId));
+            if (!canSee)
+                return NotFound();
+        }
+
 
         // Separate query so the "last hour" count isn't limited by the Take(10) above
         var cutoff = DateTime.UtcNow.AddMinutes(-60);
@@ -176,6 +265,10 @@ public class VenuesController(ApplicationDbContext context) : Controller
         var userId = User.GetUserId();
         ViewBag.HasPendingClaim = userId > 0 && await context.Set<OwnershipClaim>()
             .AnyAsync(c => c.VenueID == venue.VenueID && c.UserID == userId && c.Status == "Pending");
+
+        // Used to hide the "Bookmark This Spot" box once the spot is already saved
+        ViewBag.IsSaved = userId > 0 && await context.SpotLists
+            .AnyAsync(s => s.UserID == userId && s.VenueID == venue.VenueID);
 
         return View(venue);
     }
@@ -202,7 +295,8 @@ public class VenuesController(ApplicationDbContext context) : Controller
     [HttpPost]
     [Authorize]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int id, Venue venue)
+    [RequestSizeLimit(6 * 1024 * 1024)]
+    public async Task<IActionResult> Edit(int id, Venue venue, IFormFile? photo)
     {
         if (id != venue.VenueID) return BadRequest();
         var existingVenue = await context.Venues.FindAsync(id);
@@ -212,8 +306,21 @@ public class VenuesController(ApplicationDbContext context) : Controller
         if (!existingVenue.IsVerifiedOwner(User.GetUserId()))
             return Forbid();
 
+        // Photo is optional when editing; if one is sent it must be valid
+        var hasNewPhoto = photo is { Length: > 0 };
+        if (hasNewPhoto)
+        {
+            var photoError = await VenueImageStorage.ValidateAsync(photo);
+            if (photoError is not null)
+                ModelState.AddModelError("photo", photoError);
+        }
+
+        ModelState.Remove(nameof(Venue.ImageFileName));
         if (!ModelState.IsValid)
+        {
+            venue.ImageFileName = existingVenue.ImageFileName;   // so the page can still show the current photo
             return View(venue);
+        }
 
         existingVenue.VenueName = venue.VenueName;
         existingVenue.Category = venue.Category;
@@ -228,7 +335,16 @@ public class VenuesController(ApplicationDbContext context) : Controller
 
         existingVenue.VibeTags = venue.VibeTags;
         existingVenue.UpdatedAt = DateTime.UtcNow;
+
+        string? oldImage = null;
+        if (hasNewPhoto)
+        {
+            oldImage = existingVenue.ImageFileName;
+            existingVenue.ImageFileName = await VenueImageStorage.SaveAsync(photo!, env);
+        }
+
         await context.SaveChangesAsync();
+        VenueImageStorage.Delete(oldImage, env);   // remove the replaced photo
         return RedirectToAction(nameof(Index));
     }
 
@@ -282,6 +398,7 @@ public class VenuesController(ApplicationDbContext context) : Controller
 
         context.Venues.Remove(venue);
         await context.SaveChangesAsync();
+        VenueImageStorage.Delete(venue.ImageFileName, env);
         return RedirectToAction(nameof(Index));
     }
 }

@@ -14,6 +14,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<SpotList> SpotLists => Set<SpotList>();
     public DbSet<PlaceEntry> PlaceEntries => Set<PlaceEntry>();
     public DbSet<Friendship> Friendships => Set<Friendship>();
+    public DbSet<Notification> Notifications => Set<Notification>();
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -128,6 +129,23 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             .HasOne(f => f.Addressee)
             .WithMany()
             .HasForeignKey(f => f.AddresseeID)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // Places that existed before admin approval was added stay visible:
+        // the database default is "Approved". New places always set their status explicitly.
+        modelBuilder.Entity<Venue>()
+            .Property(v => v.ApprovalStatus)
+            .HasDefaultValue(SubmissionStatus.Approved);
+
+        modelBuilder.Entity<Notification>().HasKey(n => n.NotificationID);
+
+        modelBuilder.Entity<Notification>()
+            .HasIndex(n => new { n.UserID, n.IsRead });
+
+        modelBuilder.Entity<Notification>()
+            .HasOne<User>()
+            .WithMany()
+            .HasForeignKey(n => n.UserID)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }

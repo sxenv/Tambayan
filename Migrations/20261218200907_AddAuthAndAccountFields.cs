@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Tambayan.Migrations;
 
 /// <inheritdoc />
-public partial class _20261218095254_AddAuthAndAccountFields : Migration
+public partial class _20261218200907_AddAuthAndAccountFields : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
