@@ -1,0 +1,20 @@
+@model Tambayan.Models.AdminQueueViewModel
+
+<li class="nav-item">
+    <a class="nav-link" asp-controller="PlaceSubmissions" asp-action="Review">
+        Place Reviews
+        @if (Model.PendingPlaces > 0)
+        {
+            <span class="badge rounded-pill bg-danger">@Model.PendingPlaces</span>
+        }
+    </a>
+</li>
+<li class="nav-item">
+    <a class="nav-link" asp-controller="OwnershipClaims" asp-action="Review">
+        Claim Reviews
+        @if (Model.PendingClaims > 0)
+        {
+            <span class="badge rounded-pill bg-danger">@Model.PendingClaims</span>
+        }
+    </a>
+</li>

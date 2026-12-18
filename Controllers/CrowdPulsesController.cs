@@ -23,7 +23,7 @@ public class CrowdPulsesController(IVenuePulseService pulseService, ApplicationD
             return Challenge();
 
         var venue = await context.Venues.AsNoTracking().FirstOrDefaultAsync(v => v.VenueID == venueId);
-        if (venue is null)
+        if (venue is null || !venue.IsApproved)
             return NotFound();
 
         // Owners post an official status instead of community check-ins at their own place

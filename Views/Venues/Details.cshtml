@@ -42,11 +42,58 @@
     <div class="alert alert-info">@claimMessage</div>
 }
 
+@if (!Model.IsApproved)
+{
+    var isRejected = Model.ApprovalStatus == SubmissionStatus.Rejected;
+    <div class="card border rounded-4 shadow-sm mb-4 overflow-hidden">
+        @if (Model.ImageUrl is not null)
+        {
+            <img src="@Model.ImageUrl" alt="Photo of @Model.VenueName" class="w-100" style="max-height:380px;object-fit:cover;" />
+        }
+        <div class="card-body p-4 p-md-5">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                <span class="badge bg-light text-dark border px-3 py-2">@Model.Category</span>
+                <span class="badge @(isRejected ? "bg-danger" : "bg-warning text-dark") px-3 py-2">@(isRejected ? "Rejected" : "Waiting for admin approval")</span>
+            </div>
+            <h1 class="display-6 fw-bold mb-2">@Model.VenueName</h1>
+            <p class="text-muted fs-6 mb-3">@Model.Address</p>
+            @if (tags.Length > 0)
+            {
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    @foreach (var tag in tags)
+                    {
+                        <span class="badge rounded-pill bg-light text-dark border px-3 py-2">#@tag</span>
+                    }
+                </div>
+            }
+
+            @if (isRejected)
+            {
+                <div class="alert alert-danger small mb-0">
+                    <strong>This place was not approved.</strong> Reason from the admin: @Model.ReviewNote
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-warning small mb-0">
+                    This place isn't public yet. Only you and the admins can see this page until it's approved.
+                </div>
+            }
+        </div>
+    </div>
+    <a asp-controller="PlaceSubmissions" asp-action="Mine" class="small">View my place submissions</a>
+    return;
+}
+
 <div class="row g-4">
     <!-- LEFT COLUMN: Spot Profile, Q&A, and Reviews -->
     <div class="col-lg-8">
         <!-- Hero Spot Card -->
         <div class="card border rounded-4 shadow-sm mb-4 overflow-hidden">
+            @if (Model.ImageUrl is not null)
+            {
+                <img src="@Model.ImageUrl" alt="Photo of @Model.VenueName" class="w-100" style="max-height:380px;object-fit:cover;" />
+            }
             <div class="card-body p-4 p-md-5">
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                     <div class="d-flex align-items-center gap-2">

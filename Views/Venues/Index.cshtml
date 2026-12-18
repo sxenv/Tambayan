@@ -1,5 +1,4 @@
-﻿@using Tambayan.Helpers
-@model IEnumerable<Tambayan.Models.Venue>
+﻿@model IEnumerable<Tambayan.Models.Venue>
 
 @{
     ViewData["Title"] = "Tambayan — Hangout & Study Spot Directory";
@@ -145,8 +144,7 @@
     </p>
     <div class="d-flex gap-2 align-items-center">
         <label for="sortSelect" class="visually-hidden">Sort spots</label>
-        <select id="sortSelect" name="sort" form="venueFilterForm" class="form-select form-select-sm"
-                onchange="this.form.submit()">
+        <select id="sortSelect" name="sort" form="venueFilterForm" class="form-select form-select-sm">
             <option value="recent" selected="@(currentSort == "recent")">Latest Update</option>
             <option value="maluwag" selected="@(currentSort == "maluwag")">Maluwag First</option>
             <option value="rating" selected="@(currentSort == "rating")">Top Rated</option>
@@ -166,69 +164,10 @@
 }
 else
 {
-    <div class="spot-grid">
+    <div class="spot-grid spot-grid--photos">
         @foreach (var item in Model)
         {
-            var reviewCount = item.Reviews?.Count ?? 0;
-            var avgRating = reviewCount > 0 ? item.Reviews!.Average(r => r.Rating) : 0;
-            var latestPulse = item.CrowdPulses?
-                .OrderByDescending(p => p.CheckedInAt)
-                .FirstOrDefault();
-            var tags = (item.VibeTags ?? string.Empty)
-                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-
-            <article class="spot-card">
-                <div class="spot-card__top">
-                    <span class="spot-tag spot-tag--cat">@item.Category</span>
-                    <span class="crowd crowd--@item.OfficialStatus.ToLowerInvariant()">@item.OfficialStatus</span>
-                </div>
-
-                <h2 class="spot-card__name">
-                    <a asp-action="Details" asp-route-id="@item.VenueID">@item.VenueName</a>
-                </h2>
-                <p class="spot-card__place">@item.Address</p>
-
-                <div class="spot-card__meta">
-                    <span>
-                        <b>@(reviewCount > 0 ? $"{avgRating:0.0} / 5" : "No ratings")</b>
-                        (@reviewCount)
-                    </span>
-                    @if (latestPulse is not null)
-                    {
-                        <span>•</span>
-                        <span>Pulse: <b>@latestPulse.CrowdLevel</b></span>
-                    }
-                </div>
-
-                @if (tags.Length > 0)
-                {
-                    <div class="spot-card__tags">
-                        @foreach (var t in tags)
-                        {
-                            <span class="spot-tag">@t</span>
-                        }
-                    </div>
-                }
-
-                <div class="spot-card__foot">
-                    <a asp-action="Details" asp-route-id="@item.VenueID" class="btn btn-ink">Explore Spot</a>
-                    <div class="spot-card__actions">
-                        @if (User.Identity?.IsAuthenticated == true)
-                        {
-                            <form asp-controller="SpotLists" asp-action="Create" method="post" class="d-inline">
-                                @Html.AntiForgeryToken()
-                                <input type="hidden" name="VenueID" value="@item.VenueID" />
-                                <button type="submit" class="btn btn-sm btn-outline-secondary">Save</button>
-                            </form>
-                        }
-                        @if (User.IsInRole("VenueOwner") && item.OwnerID == User.GetUserId())
-                        {
-                            <a asp-action="Edit" asp-route-id="@item.VenueID" class="btn btn-sm btn-outline-dark">Edit</a>
-                            <a asp-action="Delete" asp-route-id="@item.VenueID" class="btn btn-sm btn-outline-danger">Delete</a>
-                        }
-                    </div>
-                </div>
-            </article>
+            <partial name="_VenuePhotoCard" model="item" />
         }
     </div>
 }
@@ -238,31 +177,40 @@ else
         (function () {
             const form = document.getElementById('venueFilterForm');
             const hiddenContainer = document.getElementById('hiddenFilterInputs');
+            if (!(form instanceof HTMLFormElement) || !(hiddenContainer instanceof HTMLElement)) return;
+
             const allCategoriesBtn = document.getElementById('allCategoriesBtn');
+            const sortSelect = document.getElementById('sortSelect');
             const categoryPills = Array.from(document.querySelectorAll('.category-pill'));
             const tagPills = Array.from(document.querySelectorAll('.tag-pill'));
 
             const activeCategories = new Set(
-                categoryPills.filter(btn => btn.getAttribute('aria-pressed') === 'true').map(btn => btn.dataset.category)
+                categoryPills
+                    .filter(btn => btn.getAttribute('aria-pressed') === 'true')
+                    .map(btn => btn.getAttribute('data-category') ?? '')
             );
             const activeTags = new Set(
-                tagPills.filter(btn => btn.getAttribute('aria-pressed') === 'true').map(btn => btn.dataset.tag)
+                tagPills
+                    .filter(btn => btn.getAttribute('aria-pressed') === 'true')
+                    .map(btn => btn.getAttribute('data-tag') ?? '')
             );
 
             // Pill looks are driven by aria-pressed in site.css (.chip[aria-pressed="true"])
-            function renderPillStyles() {
+            const renderPillStyles = () => {
                 if (allCategoriesBtn) {
                     allCategoriesBtn.setAttribute('aria-pressed', activeCategories.size === 0 ? 'true' : 'false');
                 }
                 categoryPills.forEach(btn => {
-                    btn.setAttribute('aria-pressed', activeCategories.has(btn.dataset.category) ? 'true' : 'false');
+                    const val = btn.getAttribute('data-category') ?? '';
+                    btn.setAttribute('aria-pressed', activeCategories.has(val) ? 'true' : 'false');
                 });
                 tagPills.forEach(btn => {
-                    btn.setAttribute('aria-pressed', activeTags.has(btn.dataset.tag) ? 'true' : 'false');
+                    const val = btn.getAttribute('data-tag') ?? '';
+                    btn.setAttribute('aria-pressed', activeTags.has(val) ? 'true' : 'false');
                 });
-            }
+            };
 
-            function syncHiddenInputsAndSubmit() {
+            const syncHiddenInputsAndSubmit = () => {
                 hiddenContainer.innerHTML = '';
 
                 activeCategories.forEach(cat => {
@@ -283,6 +231,10 @@ else
 
                 renderPillStyles();
                 form.submit();
+            };
+
+            if (sortSelect) {
+                sortSelect.addEventListener('change', () => form.submit());
             }
 
             if (allCategoriesBtn) {
@@ -294,7 +246,7 @@ else
 
             categoryPills.forEach(btn => {
                 btn.addEventListener('click', () => {
-                    const val = btn.dataset.category;
+                    const val = btn.getAttribute('data-category') ?? '';
                     if (activeCategories.has(val)) activeCategories.delete(val); else activeCategories.add(val);
                     syncHiddenInputsAndSubmit();
                 });
@@ -302,7 +254,7 @@ else
 
             tagPills.forEach(btn => {
                 btn.addEventListener('click', () => {
-                    const val = btn.dataset.tag;
+                    const val = btn.getAttribute('data-tag') ?? '';
                     if (activeTags.has(val)) activeTags.delete(val); else activeTags.add(val);
                     syncHiddenInputsAndSubmit();
                 });

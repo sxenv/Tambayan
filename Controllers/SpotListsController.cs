@@ -35,7 +35,7 @@ public class SpotListsController(ApplicationDbContext context) : Controller
         if (title.Length > 120)
             title = title[..120];
 
-        var venueExists = await context.Venues.AnyAsync(v => v.VenueID == venueId);
+        var venueExists = await context.Venues.AnyAsync(v => v.VenueID == venueId && v.ApprovalStatus == SubmissionStatus.Approved);
         if (!venueExists)
         {
             TempData["SaveError"] = "That spot could not be found.";

@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Tambayan.Data;
 using Tambayan.Helpers;
 using Tambayan.Models;
@@ -13,6 +14,9 @@ public class VenueQuestionsController(ApplicationDbContext context) : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(VenueQuestion question)
     {
+        if (!await context.Venues.AnyAsync(v => v.VenueID == question.VenueID && v.ApprovalStatus == SubmissionStatus.Approved))
+            return NotFound();
+
         question.AskedByUserID = User.GetUserId();
 
         if (!ModelState.IsValid)
