@@ -25,7 +25,7 @@ public class SpotListsController(ApplicationDbContext context) : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(int venueId, string? listTitle)
+    public async Task<IActionResult> Create(int venueId, string? listTitle, string? returnUrl)
     {
         var userId = User.GetUserId();
         if (userId == 0)
@@ -34,6 +34,14 @@ public class SpotListsController(ApplicationDbContext context) : Controller
         var title = string.IsNullOrWhiteSpace(listTitle) ? "My Favorites" : listTitle.Trim();
         if (title.Length > 120)
             title = title[..120];
+
+        // Same tag typed in a different case goes into the same folder
+        var existingTitle = await context.SpotLists
+            .Where(s => s.UserID == userId && s.ListTitle.ToLower() == title.ToLower())
+            .Select(s => s.ListTitle)
+            .FirstOrDefaultAsync();
+        if (existingTitle is not null)
+            title = existingTitle;
 
         var venueExists = await context.Venues.AnyAsync(v => v.VenueID == venueId && v.ApprovalStatus == SubmissionStatus.Approved);
         if (!venueExists)
@@ -47,6 +55,9 @@ public class SpotListsController(ApplicationDbContext context) : Controller
 
         if (alreadySaved)
         {
+            if (Url.IsLocalUrl(returnUrl))
+                return LocalRedirect(returnUrl!);
+
             TempData["SaveInfo"] = $"That spot is already in \"{title}\".";
             return RedirectToAction(nameof(Index));
         }
@@ -58,6 +69,10 @@ public class SpotListsController(ApplicationDbContext context) : Controller
             ListTitle = title
         });
         await context.SaveChangesAsync();
+
+        // Saved from a card: stay on the same page so the button turns into "Saved"
+        if (Url.IsLocalUrl(returnUrl))
+            return LocalRedirect(returnUrl!);
 
         TempData["SaveSuccess"] = $"Saved to \"{title}\".";
         return RedirectToAction(nameof(Index));
