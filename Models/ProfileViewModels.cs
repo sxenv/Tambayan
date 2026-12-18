@@ -5,11 +5,11 @@ namespace Tambayan.Models;
 
 public class PlaceItemViewModel
 {
-        // Friends
+    // Friends
     public FriendState FriendState { get; set; } = FriendState.None;
     public int? FriendshipID { get; set; }
     public int FriendCount { get; set; }
-        public int VenueID { get; set; }
+    public int VenueID { get; set; }
 
 
     public string VenueName { get; set; } = string.Empty;
@@ -43,6 +43,10 @@ public class ProfileViewModel
 
     public List<PlaceItemViewModel> Visited { get; set; } = [];
     public List<PlaceItemViewModel> Favourites { get; set; } = [];
+
+    // Saved spots grouped by the tag (list name) they were saved under - one folder per tag.
+    // Only filled for the profile owner, because saved spots are private.
+    public List<SavedFolderViewModel> SavedFolders { get; set; } = [];
     public List<PlaceItemViewModel> WantToVisit { get; set; } = [];
     public List<PlaceItemViewModel> TopPicks { get; set; } = [];
 
@@ -89,4 +93,10 @@ public class ProfileBadgeViewModel
     public int UserID { get; set; }
     public string FullName { get; set; } = string.Empty;
     public string? AvatarUrl { get; set; }
+}
+
+public class SavedFolderViewModel
+{
+    public string Tag { get; set; } = string.Empty;
+    public List<PlaceItemViewModel> Items { get; set; } = [];
 }

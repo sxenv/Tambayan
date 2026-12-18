@@ -21,10 +21,21 @@
 
     @if (User.Identity?.IsAuthenticated == true)
     {
-        <form asp-controller="SpotLists" asp-action="Create" method="post" class="photo-card__save">
-            <input type="hidden" name="VenueID" value="@Model.VenueID" />
-            <button type="submit" class="btn btn-sm btn-light">Save</button>
-        </form>
+        var savedIds = ViewBag.SavedVenueIds as HashSet<int> ?? new HashSet<int>();
+        if (savedIds.Contains(Model.VenueID))
+        {
+            <div class="photo-card__save">
+                <a asp-controller="SpotLists" asp-action="Index" class="btn btn-sm btn-dark">&#10003; Saved</a>
+            </div>
+        }
+        else
+        {
+            <form asp-controller="SpotLists" asp-action="Create" method="post" class="photo-card__save">
+                <input type="hidden" name="VenueID" value="@Model.VenueID" />
+                <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+                <button type="submit" class="btn btn-sm btn-light">Save</button>
+            </form>
+        }
     }
 
     <div class="photo-card__info">

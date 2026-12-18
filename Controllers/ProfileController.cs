@@ -56,6 +56,37 @@ public class ProfileController(ApplicationDbContext context, IWebHostEnvironment
 
         var isOwner = profileId == currentUserId;
 
+        // Favourites folders: every saved spot with the same tag lands in the same folder
+        var savedFolders = new List<SavedFolderViewModel>();
+        if (isOwner)
+        {
+            var saved = await context.SpotLists
+                .AsNoTracking()
+                .Where(s => s.UserID == profileId && s.Venue!.ApprovalStatus == SubmissionStatus.Approved)
+                .Select(s => new
+                {
+                    s.ListTitle,
+                    Item = new PlaceItemViewModel
+                    {
+                        VenueID = s.VenueID,
+                        VenueName = s.Venue!.VenueName,
+                        Category = s.Venue.Category,
+                        Address = s.Venue.Address
+                    }
+                })
+                .ToListAsync();
+
+            savedFolders = saved
+                .GroupBy(s => s.ListTitle, StringComparer.OrdinalIgnoreCase)
+                .OrderBy(g => g.Key)
+                .Select(g => new SavedFolderViewModel
+                {
+                    Tag = g.Key,
+                    Items = g.Select(x => x.Item).OrderBy(i => i.VenueName).ToList()
+                })
+                .ToList();
+        }
+
         var model = new ProfileViewModel
         {
             UserID = user.UserID,
@@ -73,6 +104,7 @@ public class ProfileController(ApplicationDbContext context, IWebHostEnvironment
             Visited = visited,
             Favourites = entries.Where(e => e.ListType == PlaceListType.Favourite)
                 .OrderByDescending(e => e.AddedAt).ToList(),
+            SavedFolders = savedFolders,
             WantToVisit = entries.Where(e => e.ListType == PlaceListType.WantToVisit)
                 .OrderByDescending(e => e.AddedAt).ToList(),
             TopPicks = topPicks,

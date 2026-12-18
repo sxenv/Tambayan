@@ -93,6 +93,18 @@ public class VenuesController(ApplicationDbContext context, IWebHostEnvironment 
         ViewData["CurrentSort"] = normalizedSort;
 
         var venues = await query.ToListAsync();
+
+        // Which spots the logged-in user already saved (the card button turns into "Saved")
+        var currentUserId = User.GetUserId();
+        ViewBag.SavedVenueIds = currentUserId > 0
+            ? (await context.SpotLists
+                .AsNoTracking()
+                .Where(s => s.UserID == currentUserId)
+                .Select(s => s.VenueID)
+                .ToListAsync())
+                .ToHashSet()
+            : new HashSet<int>();
+
         return View(venues);
     }
 
@@ -223,8 +235,8 @@ public class VenuesController(ApplicationDbContext context, IWebHostEnvironment 
         var venue = await context.Venues
             .AsNoTracking()
             .Include(v => v.CrowdPulses.OrderByDescending(p => p.CheckedInAt).Take(10))
-            .Include(v => v.Reviews.OrderByDescending(r => r.VisitDate))
-            .Include(v => v.Questions.OrderByDescending(q => q.QuestionID))
+            .Include(v => v.Reviews.OrderByDescending(r => r.VisitDate)).ThenInclude(r => r.User)
+            .Include(v => v.Questions.OrderByDescending(q => q.QuestionID)).ThenInclude(q => q.AskedByUser)
             .FirstOrDefaultAsync(v => v.VenueID == id);
 
         if (venue is null)
@@ -253,6 +265,10 @@ public class VenuesController(ApplicationDbContext context, IWebHostEnvironment 
         var userId = User.GetUserId();
         ViewBag.HasPendingClaim = userId > 0 && await context.Set<OwnershipClaim>()
             .AnyAsync(c => c.VenueID == venue.VenueID && c.UserID == userId && c.Status == "Pending");
+
+        // Used to hide the "Bookmark This Spot" box once the spot is already saved
+        ViewBag.IsSaved = userId > 0 && await context.SpotLists
+            .AnyAsync(s => s.UserID == userId && s.VenueID == venue.VenueID);
 
         return View(venue);
     }
