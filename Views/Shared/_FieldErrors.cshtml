@@ -1,0 +1,21 @@
+﻿@* Shows the server-side error message(s) for one field. Usage: <partial name="_FieldErrors" model="@nameof(...)" />
+   auth.js writes client-side messages into this same box. *@
+@model string
+@{
+    var errors = ViewData.ModelState.TryGetValue(Model, out var entry) ? entry?.Errors : null;
+}
+<div class="text-danger small mt-1" data-error-for="@Model" aria-live="polite">
+    @if (errors is { Count: 1 })
+    {
+        <span>@errors[0].ErrorMessage</span>
+    }
+    else if (errors is { Count: > 1 })
+    {
+        <ul class="mb-0 ps-3">
+            @foreach (var error in errors)
+            {
+                <li>@error.ErrorMessage</li>
+            }
+        </ul>
+    }
+</div>

@@ -18,11 +18,19 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     {
         options.LoginPath = "/Account/Login";
         options.AccessDeniedPath = "/Account/AccessDenied";
+        options.ExpireTimeSpan = TimeSpan.FromDays(14);
+        options.SlidingExpiration = true;
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SameSite = SameSiteMode.Lax;
     });
 
 builder.Services.AddAuthorization();
 builder.Services.AddScoped<IVenuePulseService, VenuePulseService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
+
+// Login protection (counts failed log ins; see Services/LoginAttemptTracker.cs)
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<ILoginAttemptTracker, LoginAttemptTracker>();
 
 var app = builder.Build();
 
@@ -54,7 +62,7 @@ using (var scope = app.Services.CreateScope())
     if (app.Environment.IsDevelopment())
         db.Database.Migrate();   // dev only: creates/updates the local database
 
-    var adminEmail = app.Configuration["SeedAdmin:Email"];
+    var adminEmail = app.Configuration["SeedAdmin:Email"]?.Trim().ToLowerInvariant();   // same format the login form uses
     var adminPassword = app.Configuration["SeedAdmin:Password"];
 
     if (!string.IsNullOrWhiteSpace(adminEmail) &&
