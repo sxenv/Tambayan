@@ -96,8 +96,30 @@ public class VenuesController(ApplicationDbContext context) : Controller
     }
 
     [HttpGet]
-    public IActionResult Explore()
+    public async Task<IActionResult> Explore()
     {
+        // The Explore view reads these three lists from ViewData.
+        ViewData["TopRatedSpots"] = await context.Venues
+            .AsNoTracking()
+            .Include(v => v.Reviews)
+            .Where(v => v.Reviews.Any())
+            .OrderByDescending(v => v.Reviews.Average(r => r.Rating))
+            .Take(6)
+            .ToListAsync();
+
+        ViewData["MaluwagRightNow"] = await context.Venues
+            .AsNoTracking()
+            .Where(v => v.OfficialStatus == "Maluwag")
+            .OrderByDescending(v => v.UpdatedAt)
+            .Take(6)
+            .ToListAsync();
+
+        ViewData["RecentlyUpdated"] = await context.Venues
+            .AsNoTracking()
+            .OrderByDescending(v => v.UpdatedAt)
+            .Take(6)
+            .ToListAsync();
+
         return View();
     }
 
@@ -160,7 +182,7 @@ public class VenuesController(ApplicationDbContext context) : Controller
             .Include(v => v.Reviews.OrderByDescending(r => r.VisitDate))
             .Include(v => v.Questions.OrderByDescending(q => q.QuestionID))
             .FirstOrDefaultAsync(v => v.VenueID == id);
-        
+
         if (venue is null)
             return NotFound();
 
