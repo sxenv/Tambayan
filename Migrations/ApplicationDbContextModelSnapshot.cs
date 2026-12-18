@@ -2,6 +2,7 @@
 using System;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Tambayan.Data;
 
@@ -15,36 +16,42 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261217182424_InitialCreate";
+    public override string LastMigrationId => "20261218082649_InitialCreate";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
-        modelBuilder.HasAnnotation("ProductVersion", "11.0.1");
+        modelBuilder
+            .HasAnnotation("ProductVersion", "11.0.1")
+            .HasAnnotation("Relational:MaxIdentifierLength", 128);
+
+        SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
         modelBuilder.Entity("Tambayan.Models.CrowdPulse", b =>
             {
-                b.Property<int>("PulseID")
+                var pulseID = b.Property<int>("PulseID")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(pulseID);
 
                 b.Property<DateTime>("CheckedInAt")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("datetime2");
 
                 b.Property<string>("CrowdLevel")
                     .IsRequired()
                     .HasMaxLength(30)
-                    .HasColumnType("TEXT");
+                    .HasColumnType("nvarchar(30)");
 
                 b.Property<int>("UserID")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("int");
 
                 b.Property<int>("VenueID")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("int");
 
                 b.Property<string>("VibeNote")
                     .HasMaxLength(240)
-                    .HasColumnType("TEXT");
+                    .HasColumnType("nvarchar(240)");
 
                 b.HasKey("PulseID");
 
@@ -57,24 +64,26 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("Tambayan.Models.Friendship", b =>
             {
-                b.Property<int>("FriendshipID")
+                var friendshipID = b.Property<int>("FriendshipID")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(friendshipID);
 
                 b.Property<int>("AddresseeID")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("int");
 
                 b.Property<DateTime>("CreatedAt")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("datetime2");
 
                 b.Property<int>("RequesterID")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("int");
 
                 b.Property<DateTime?>("RespondedAt")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("datetime2");
 
                 b.Property<int>("Status")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("int");
 
                 b.HasKey("FriendshipID");
 
@@ -88,57 +97,59 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("Tambayan.Models.OwnershipClaim", b =>
             {
-                b.Property<int>("ClaimID")
+                var claimID = b.Property<int>("ClaimID")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(claimID);
 
                 b.Property<string>("BusinessName")
                     .IsRequired()
                     .HasMaxLength(150)
-                    .HasColumnType("TEXT");
+                    .HasColumnType("nvarchar(150)");
 
                 b.Property<string>("Notes")
                     .HasMaxLength(500)
-                    .HasColumnType("TEXT");
+                    .HasColumnType("nvarchar(500)");
 
                 b.Property<string>("OriginalFileName")
                     .IsRequired()
                     .HasMaxLength(200)
-                    .HasColumnType("TEXT");
+                    .HasColumnType("nvarchar(200)");
 
                 b.Property<string>("ProofFileName")
                     .IsRequired()
                     .HasMaxLength(100)
-                    .HasColumnType("TEXT");
+                    .HasColumnType("nvarchar(100)");
 
                 b.Property<string>("ProofType")
                     .IsRequired()
                     .HasMaxLength(60)
-                    .HasColumnType("TEXT");
+                    .HasColumnType("nvarchar(60)");
 
                 b.Property<string>("ReviewNote")
                     .HasMaxLength(500)
-                    .HasColumnType("TEXT");
+                    .HasColumnType("nvarchar(500)");
 
                 b.Property<DateTime?>("ReviewedAt")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("datetime2");
 
                 b.Property<int?>("ReviewedByID")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("int");
 
                 b.Property<string>("Status")
                     .IsRequired()
                     .HasMaxLength(20)
-                    .HasColumnType("TEXT");
+                    .HasColumnType("nvarchar(20)");
 
                 b.Property<DateTime>("SubmittedAt")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("datetime2");
 
                 b.Property<int>("UserID")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("int");
 
                 b.Property<int>("VenueID")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("int");
 
                 b.HasKey("ClaimID");
 
@@ -149,27 +160,29 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("Tambayan.Models.PlaceEntry", b =>
             {
-                b.Property<int>("PlaceEntryID")
+                var placeEntryID = b.Property<int>("PlaceEntryID")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(placeEntryID);
 
                 b.Property<DateTime>("CreatedAt")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("datetime2");
 
                 b.Property<int>("ListType")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("int");
 
                 b.Property<int?>("Rank")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("int");
 
                 b.Property<int?>("Rating")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("int");
 
                 b.Property<int>("UserID")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("int");
 
                 b.Property<int>("VenueID")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("int");
 
                 b.HasKey("PlaceEntryID");
 
@@ -183,24 +196,26 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("Tambayan.Models.SpotList", b =>
             {
-                b.Property<int>("ListID")
+                var listID = b.Property<int>("ListID")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(listID);
 
                 b.Property<string>("ListTitle")
                     .IsRequired()
                     .HasMaxLength(120)
-                    .HasColumnType("TEXT");
+                    .HasColumnType("nvarchar(120)");
 
                 b.Property<string>("Notes")
                     .HasMaxLength(300)
-                    .HasColumnType("TEXT");
+                    .HasColumnType("nvarchar(300)");
 
                 b.Property<int>("UserID")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("int");
 
                 b.Property<int>("VenueID")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("int");
 
                 b.HasKey("ListID");
 
@@ -213,46 +228,48 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("Tambayan.Models.User", b =>
             {
-                b.Property<int>("UserID")
+                var userID = b.Property<int>("UserID")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(userID);
 
                 b.Property<string>("AvatarUrl")
                     .HasMaxLength(500)
-                    .HasColumnType("TEXT");
+                    .HasColumnType("nvarchar(500)");
 
                 b.Property<string>("Bio")
                     .HasMaxLength(300)
-                    .HasColumnType("TEXT");
+                    .HasColumnType("nvarchar(300)");
 
                 b.Property<string>("Country")
                     .HasMaxLength(60)
-                    .HasColumnType("TEXT");
+                    .HasColumnType("nvarchar(60)");
 
                 b.Property<DateTime>("CreatedAt")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("datetime2");
 
                 b.Property<string>("Email")
                     .IsRequired()
                     .HasMaxLength(150)
-                    .HasColumnType("TEXT");
+                    .HasColumnType("nvarchar(150)");
 
                 b.Property<string>("FullName")
                     .IsRequired()
                     .HasMaxLength(100)
-                    .HasColumnType("TEXT");
+                    .HasColumnType("nvarchar(100)");
 
                 b.Property<string>("PasswordHash")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("nvarchar(max)");
 
                 b.Property<string>("Role")
                     .IsRequired()
                     .HasMaxLength(30)
-                    .HasColumnType("TEXT");
+                    .HasColumnType("nvarchar(30)");
 
                 b.Property<int>("ScoutPoints")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("int");
 
                 b.HasKey("UserID");
 
@@ -264,45 +281,47 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("Tambayan.Models.Venue", b =>
             {
-                b.Property<int>("VenueID")
+                var venueID = b.Property<int>("VenueID")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(venueID);
 
                 b.Property<string>("Address")
                     .IsRequired()
                     .HasMaxLength(200)
-                    .HasColumnType("TEXT");
+                    .HasColumnType("nvarchar(200)");
 
                 b.Property<string>("Category")
                     .IsRequired()
                     .HasMaxLength(60)
-                    .HasColumnType("TEXT");
+                    .HasColumnType("nvarchar(60)");
 
                 b.Property<bool>("IsOwnerVerified")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("bit");
 
                 b.Property<string>("OfficialStatus")
                     .IsRequired()
                     .HasMaxLength(30)
-                    .HasColumnType("TEXT");
+                    .HasColumnType("nvarchar(30)");
 
                 b.Property<DateTime>("OfficialStatusUpdatedAt")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("datetime2");
 
                 b.Property<int>("OwnerID")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("int");
 
                 b.Property<DateTime>("UpdatedAt")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("datetime2");
 
                 b.Property<string>("VenueName")
                     .IsRequired()
                     .HasMaxLength(120)
-                    .HasColumnType("TEXT");
+                    .HasColumnType("nvarchar(120)");
 
                 b.Property<string>("VibeTags")
                     .HasMaxLength(200)
-                    .HasColumnType("TEXT");
+                    .HasColumnType("nvarchar(200)");
 
                 b.HasKey("VenueID");
 
@@ -313,27 +332,29 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("Tambayan.Models.VenueQuestion", b =>
             {
-                b.Property<int>("QuestionID")
+                var questionID = b.Property<int>("QuestionID")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(questionID);
 
                 b.Property<string>("AnswerText")
                     .HasMaxLength(600)
-                    .HasColumnType("TEXT");
+                    .HasColumnType("nvarchar(600)");
 
                 b.Property<DateTime?>("AnsweredAt")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("datetime2");
 
                 b.Property<int>("AskedByUserID")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("int");
 
                 b.Property<string>("QuestionText")
                     .IsRequired()
                     .HasMaxLength(400)
-                    .HasColumnType("TEXT");
+                    .HasColumnType("nvarchar(400)");
 
                 b.Property<int>("VenueID")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("int");
 
                 b.HasKey("QuestionID");
 
@@ -346,25 +367,27 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("Tambayan.Models.VenueReview", b =>
             {
-                b.Property<int>("ReviewID")
+                var reviewID = b.Property<int>("ReviewID")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(reviewID);
 
                 b.Property<string>("Comment")
                     .HasMaxLength(600)
-                    .HasColumnType("TEXT");
+                    .HasColumnType("nvarchar(600)");
 
                 b.Property<int>("Rating")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("int");
 
                 b.Property<int>("UserID")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("int");
 
                 b.Property<int>("VenueID")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("int");
 
                 b.Property<DateTime>("VisitDate")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("datetime2");
 
                 b.HasKey("ReviewID");
 

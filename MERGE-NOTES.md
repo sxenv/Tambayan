@@ -14,6 +14,11 @@ The admin is created on first start if that email doesn't exist yet.
 To promote an account that already exists, use `Scripts/PromoteAdmin.sql`.
 
 ## Database
-Migrations: InitialCreate -> OfficialStatusUpdatedAt -> OwnershipClaims -> ProfileAndFriendsClean -> AvatarUrlToUsers.
-(The old master-only `AddProfilePlaces` / `AddFriendships` migrations are replaced by `ProfileAndFriendsClean`.)
-If your local DB was built from the old master chain, drop it and let the app recreate it (Development runs Migrate on start).
+SQLite and the committed `tambayan.db*` files were removed (they contained hardcoded accounts, venues and lists).
+The app now uses SQL Server through `ConnectionStrings:DefaultConnection` in `appsettings.json`.
+The old SQLite migrations were deleted. Create a fresh one once:
+
+    dotnet ef migrations add InitialCreate
+    dotnet ef database update
+
+Only the admin (from `SeedAdmin` settings) exists on a fresh database.
