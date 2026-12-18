@@ -19,7 +19,7 @@
                     and you can follow it under <a asp-controller="PlaceSubmissions" asp-action="Mine">My Place Submissions</a>.
                 </div>
 
-                <form asp-action="Create" method="post">
+                <form asp-action="Create" method="post" enctype="multipart/form-data">
                     @Html.AntiForgeryToken()
                     <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
 
@@ -56,6 +56,15 @@
                         <label asp-for="Address" class="form-label fw-semibold small">Complete Street / Barangay Address *</label>
                         <input asp-for="Address" class="form-control" placeholder="e.g., 142 Maginhawa St., Sikatuna Village, Quezon City" required />
                         <span asp-validation-for="Address" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="photo" class="form-label fw-semibold small">Photo of the Place *</label>
+                        <input type="file" id="photo" name="photo" class="form-control"
+                               accept="image/jpeg,image/png,image/webp" required />
+                        @Html.ValidationMessage("photo", new { @class = "text-danger small" })
+                        <div class="form-text">JPG, PNG or WEBP, up to 5 MB. Use a clear photo of the place itself.</div>
+                        <img id="photoPreview" class="mt-2 rounded-3 d-none" style="max-height:180px" alt="Photo preview" />
                     </div>
 
                     <div class="mb-3">
@@ -110,6 +119,10 @@
                     <strong>4. Honest Crowd Status</strong><br />
                     <span class="text-muted">Keep <code>Maluwag</code>, <code>Moderate</code>, or <code>Full</code> accurate at the time of posting.</span>
                 </li>
+                <li>
+                    <strong>5. Photo of the Place</strong><br />
+                    <span class="text-muted">A clear photo is required so visitors can recognize it.</span>
+                </li>
             </ul>
         </div>
     </div>
@@ -118,13 +131,34 @@
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
     <script>
-        function addVibeTag(tag) {
+        function addVibeTag(tag = '') {
             const input = document.getElementById('vibeTagsInput');
+            if (!(input instanceof HTMLInputElement)) return;
+
             const current = input.value.split(',').map(t => t.trim()).filter(Boolean);
             if (!current.includes(tag)) {
                 current.push(tag);
                 input.value = current.join(', ');
             }
         }
+
+        (function () {
+            const photoInput = document.getElementById('photo');
+            const preview = document.getElementById('photoPreview');
+            if (!(photoInput instanceof HTMLInputElement) || !(preview instanceof HTMLImageElement)) return;
+
+            photoInput.addEventListener('change', () => {
+                const file = photoInput.files?.[0];
+                if (!file) { preview.classList.add('d-none'); return; }
+                if (file.size > 5 * 1024 * 1024) {
+                    alert('That photo is over 5 MB. Please choose a smaller one.');
+                    photoInput.value = '';
+                    preview.classList.add('d-none');
+                    return;
+                }
+                preview.src = URL.createObjectURL(file);
+                preview.classList.remove('d-none');
+            });
+        })();
     </script>
 }

@@ -1,4 +1,4 @@
-@model List<Tambayan.Models.Venue>
+﻿@model List<Tambayan.Models.Venue>
 @{
     ViewData["Title"] = "My Place Submissions";
 }
@@ -31,7 +31,11 @@
                 };
                 var label = v.ApprovalStatus == SubmissionStatus.Pending ? "Waiting for review" : v.ApprovalStatus;
 
-                <div class="card border rounded-4 shadow-sm">
+                <div class="card border rounded-4 shadow-sm overflow-hidden">
+                    @if (v.ImageUrl is not null)
+                    {
+                        <img src="@v.ImageUrl" alt="Photo of @v.VenueName" class="w-100" style="max-height:260px;object-fit:cover;" />
+                    }
                     <div class="card-body p-4">
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             @if (v.ApprovalStatus == SubmissionStatus.Rejected)

@@ -47,6 +47,14 @@ public class Venue
 
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
+    [StringLength(100)]
+    public string? ImageFileName { get; set; }   // random name of the uploaded photo
+
+    // Not a database column (it has no setter)
+    public string? ImageUrl => string.IsNullOrWhiteSpace(ImageFileName)
+        ? null
+        : $"/uploads/venues/{ImageFileName}";
+
     public ICollection<CrowdPulse> CrowdPulses { get; set; } = [];
     public ICollection<VenueReview> Reviews { get; set; } = [];
     public ICollection<VenueQuestion> Questions { get; set; } = [];

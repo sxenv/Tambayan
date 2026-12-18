@@ -1,0 +1,9 @@
+﻿@model Tambayan.Models.Venue
+@if (Model.ImageUrl is not null)
+{
+    <img class="venue-thumb" src="@Model.ImageUrl" alt="Photo of @Model.VenueName" loading="lazy" />
+}
+else
+{
+    <div class="venue-thumb venue-thumb--empty" aria-hidden="true"></div>
+}

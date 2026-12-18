@@ -7,7 +7,7 @@ using Tambayan.Models;
 
 namespace Tambayan.Controllers;
 
-public class VenuesController(ApplicationDbContext context) : Controller
+public class VenuesController(ApplicationDbContext context, IWebHostEnvironment env) : Controller
 {
     // GET: /Venues or /Venues/Index
     public async Task<IActionResult> Index(
@@ -147,7 +147,8 @@ public class VenuesController(ApplicationDbContext context) : Controller
     [HttpPost]
     [Authorize]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(Venue venue)
+    [RequestSizeLimit(6 * 1024 * 1024)]
+    public async Task<IActionResult> Create(Venue venue, IFormFile? photo)
     {
         var currentUserId = User.GetUserId();
         if (currentUserId <= 0)
@@ -171,11 +172,19 @@ public class VenuesController(ApplicationDbContext context) : Controller
 
         ModelState.Remove(nameof(Venue.ApprovalStatus));
         ModelState.Remove(nameof(Venue.ReviewNote));
+        ModelState.Remove(nameof(Venue.ImageFileName));
+        venue.ImageFileName = null;
+
+        // The photo is required when adding a place
+        var photoError = await VenueImageStorage.ValidateAsync(photo);
+        if (photoError is not null)
+            ModelState.AddModelError("photo", photoError);
 
         if (!ModelState.IsValid)
             return View(venue);
 
         venue.UpdatedAt = now;
+        venue.ImageFileName = await VenueImageStorage.SaveAsync(photo!, env);
         context.Venues.Add(venue);
 
         // Scouts get their +1 ScoutPoint when a place is approved (see PlaceSubmissionsController).
@@ -187,7 +196,15 @@ public class VenuesController(ApplicationDbContext context) : Controller
                 submitter.ScoutPoints += 1;
         }
 
-        await context.SaveChangesAsync();
+        try
+        {
+            await context.SaveChangesAsync();
+        }
+        catch
+        {
+            VenueImageStorage.Delete(venue.ImageFileName, env);   // don't leave an orphan photo
+            throw;
+        }
 
         if (isAdmin)
         {
@@ -262,7 +279,8 @@ public class VenuesController(ApplicationDbContext context) : Controller
     [HttpPost]
     [Authorize]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int id, Venue venue)
+    [RequestSizeLimit(6 * 1024 * 1024)]
+    public async Task<IActionResult> Edit(int id, Venue venue, IFormFile? photo)
     {
         if (id != venue.VenueID) return BadRequest();
         var existingVenue = await context.Venues.FindAsync(id);
@@ -272,8 +290,21 @@ public class VenuesController(ApplicationDbContext context) : Controller
         if (!existingVenue.IsVerifiedOwner(User.GetUserId()))
             return Forbid();
 
+        // Photo is optional when editing; if one is sent it must be valid
+        var hasNewPhoto = photo is { Length: > 0 };
+        if (hasNewPhoto)
+        {
+            var photoError = await VenueImageStorage.ValidateAsync(photo);
+            if (photoError is not null)
+                ModelState.AddModelError("photo", photoError);
+        }
+
+        ModelState.Remove(nameof(Venue.ImageFileName));
         if (!ModelState.IsValid)
+        {
+            venue.ImageFileName = existingVenue.ImageFileName;   // so the page can still show the current photo
             return View(venue);
+        }
 
         existingVenue.VenueName = venue.VenueName;
         existingVenue.Category = venue.Category;
@@ -288,7 +319,16 @@ public class VenuesController(ApplicationDbContext context) : Controller
 
         existingVenue.VibeTags = venue.VibeTags;
         existingVenue.UpdatedAt = DateTime.UtcNow;
+
+        string? oldImage = null;
+        if (hasNewPhoto)
+        {
+            oldImage = existingVenue.ImageFileName;
+            existingVenue.ImageFileName = await VenueImageStorage.SaveAsync(photo!, env);
+        }
+
         await context.SaveChangesAsync();
+        VenueImageStorage.Delete(oldImage, env);   // remove the replaced photo
         return RedirectToAction(nameof(Index));
     }
 
@@ -342,6 +382,7 @@ public class VenuesController(ApplicationDbContext context) : Controller
 
         context.Venues.Remove(venue);
         await context.SaveChangesAsync();
+        VenueImageStorage.Delete(venue.ImageFileName, env);
         return RedirectToAction(nameof(Index));
     }
 }

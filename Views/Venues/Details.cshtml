@@ -45,7 +45,11 @@
 @if (!Model.IsApproved)
 {
     var isRejected = Model.ApprovalStatus == SubmissionStatus.Rejected;
-    <div class="card border rounded-4 shadow-sm mb-4">
+    <div class="card border rounded-4 shadow-sm mb-4 overflow-hidden">
+        @if (Model.ImageUrl is not null)
+        {
+            <img src="@Model.ImageUrl" alt="Photo of @Model.VenueName" class="w-100" style="max-height:380px;object-fit:cover;" />
+        }
         <div class="card-body p-4 p-md-5">
             <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
                 <span class="badge bg-light text-dark border px-3 py-2">@Model.Category</span>
@@ -86,6 +90,10 @@
     <div class="col-lg-8">
         <!-- Hero Spot Card -->
         <div class="card border rounded-4 shadow-sm mb-4 overflow-hidden">
+            @if (Model.ImageUrl is not null)
+            {
+                <img src="@Model.ImageUrl" alt="Photo of @Model.VenueName" class="w-100" style="max-height:380px;object-fit:cover;" />
+            }
             <div class="card-body p-4 p-md-5">
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                     <div class="d-flex align-items-center gap-2">

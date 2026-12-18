@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261218020646_AddPlaceApprovalAndNotifications";
+    public override string LastMigrationId => "20261218054158_AddVenueImage";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -346,6 +346,10 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasMaxLength(60)
                     .HasColumnType("nvarchar(60)");
+
+                b.Property<string>("ImageFileName")
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
 
                 b.Property<bool>("IsOwnerVerified")
                     .HasColumnType("bit");
