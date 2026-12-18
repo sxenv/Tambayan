@@ -1,6 +1,10 @@
-﻿@{
+﻿@model LoginViewModel
+@{
     ViewData["Title"] = "Log In - Tambayan";
+    string Invalid(string field) =>
+        ViewData.ModelState.TryGetValue(field, out var entry) && entry is { Errors.Count: > 0 } ? " is-invalid" : "";
 }
+
 <div class="row justify-content-center py-4">
     <div class="col-md-6 col-lg-5">
         <div class="card border rounded-4 shadow-sm">
@@ -8,20 +12,51 @@
                 <h1 class="h3 fw-bold mb-1">Welcome Back</h1>
                 <p class="text-muted small mb-4">Sign in to post crowd pulses, Q&amp;A answers, and reviews.</p>
 
-                <form asp-action="Login" method="post">
-                    @Html.AntiForgeryToken()
-                    <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+                <form asp-action="Login" method="post" data-auth-form="login" novalidate>
+                    <input type="hidden" asp-for="ReturnUrl" />
+
+                    @if (ViewData.ModelState.TryGetValue(string.Empty, out var formEntry) && formEntry is { Errors.Count: > 0 })
+                    {
+                        <div class="alert alert-danger small py-2" role="alert">
+                            @foreach (var error in formEntry.Errors)
+                            {
+                                <div>@error.ErrorMessage</div>
+                            }
+                        </div>
+                    }
+                    <div class="alert alert-danger small py-2 d-none" role="alert" data-form-summary>
+                        Please fix the highlighted fields below.
+                    </div>
 
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">Email</label>
-                        <input type="email" name="email" class="form-control" required />
-                    </div>
-                    <div class="mb-4">
-                        <label class="form-label fw-semibold">Password</label>
-                        <input type="password" name="password" class="form-control" required />
+                        <label asp-for="Email" class="form-label fw-semibold"></label>
+                        <input asp-for="Email" type="email" class="form-control @Invalid("Email")"
+                               placeholder="name@example.com" autocomplete="email" maxlength="150"
+                               aria-required="true" autofocus />
+                        <partial name="_FieldErrors" model="@nameof(LoginViewModel.Email)" />
                     </div>
 
-                    <button type="submit" class="btn btn-dark w-100 py-2">Log In</button>
+                    <div class="mb-3">
+                        <label asp-for="Password" class="form-label fw-semibold"></label>
+                        <div class="input-group">
+                            <input asp-for="Password" type="password" class="form-control @Invalid("Password")"
+                                   autocomplete="current-password" aria-required="true" />
+                            <button type="button" class="btn btn-outline-secondary" data-toggle-password="Password"
+                                    aria-controls="Password" aria-pressed="false" aria-label="Show password"></button>
+                        </div>
+                        <div class="small text-danger mt-1 d-none" data-live-for="Password"></div>
+                        <div class="alert alert-warning py-1 px-2 small mb-0 mt-2 d-none" data-capslock-for="Password" role="status">
+                            Caps Lock is on.
+                        </div>
+                        <partial name="_FieldErrors" model="@nameof(LoginViewModel.Password)" />
+                    </div>
+
+                    <div class="form-check mb-4">
+                        <input asp-for="RememberMe" class="form-check-input" />
+                        <label asp-for="RememberMe" class="form-check-label small"></label>
+                    </div>
+
+                    <button type="submit" class="btn btn-dark w-100 py-2" data-submit-button data-busy-text="Logging in...">Log In</button>
                 </form>
 
                 <p class="text-center small text-muted mt-4 mb-0">
@@ -31,3 +66,7 @@
         </div>
     </div>
 </div>
+
+@section Scripts {
+    <script src="~/js/auth.js" asp-append-version="true"></script>
+}

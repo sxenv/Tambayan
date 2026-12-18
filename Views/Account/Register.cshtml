@@ -1,35 +1,104 @@
-﻿@{
+﻿@model RegisterViewModel
+@using Tambayan.Helpers
+@{
     ViewData["Title"] = "Join Tambayan";
+    string Invalid(string field) =>
+        ViewData.ModelState.TryGetValue(field, out var entry) && entry is { Errors.Count: > 0 } ? " is-invalid" : "";
 }
 
 <div class="row justify-content-center py-4">
-    <div class="col-md-6 col-lg-5">
+    <div class="col-md-8 col-lg-6">
         <div class="card border rounded-4 shadow-sm">
             <div class="card-body p-4 p-md-5">
                 <span class="badge bg-dark mb-2">COMMUNITY ACCOUNT</span>
                 <h1 class="h3 fw-bold mb-1">Create your account</h1>
-                <p class="text-muted small mb-4">Join as a Scout to discover spots or as a Venue Owner to list yours.</p>
+                <p class="text-muted small mb-4">Join Tambayan to discover spots, post crowd pulses, and list your place.</p>
 
-                <form asp-action="Register" method="post">
-                    @Html.AntiForgeryToken()
-                    <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
-
-                    <div class="mb-3">
-                        <label for="fullName" class="form-label fw-semibold">Full Name / Display Name</label>
-                        <input type="text" id="fullName" name="fullName" class="form-control" placeholder="e.g., Juan Dela Cruz" required />
+                <form asp-action="Register" method="post" data-auth-form="register" novalidate>
+                    @if (ViewData.ModelState.TryGetValue(string.Empty, out var formEntry) && formEntry is { Errors.Count: > 0 })
+                    {
+                        <div class="alert alert-danger small py-2" role="alert">
+                            @foreach (var error in formEntry.Errors)
+                            {
+                                <div>@error.ErrorMessage</div>
+                            }
+                        </div>
+                    }
+                    <div class="alert alert-danger small py-2 d-none" role="alert" data-form-summary>
+                        Please fix the highlighted fields below.
                     </div>
 
                     <div class="mb-3">
-                        <label for="email" class="form-label fw-semibold">Email Address</label>
-                        <input type="email" id="email" name="email" class="form-control" placeholder="name@example.com" required />
+                        <label asp-for="FullName" class="form-label fw-semibold"></label>
+                        <input asp-for="FullName" class="form-control @Invalid("FullName")"
+                               placeholder="e.g., Juan Dela Cruz" autocomplete="name" maxlength="100"
+                               aria-required="true" autofocus />
+                        <partial name="_FieldErrors" model="@nameof(RegisterViewModel.FullName)" />
                     </div>
 
                     <div class="mb-3">
-                        <label for="password" class="form-label fw-semibold">Password</label>
-                        <input type="password" id="password" name="password" class="form-control" required />
+                        <label asp-for="Email" class="form-label fw-semibold"></label>
+                        <input asp-for="Email" type="email" class="form-control @Invalid("Email")"
+                               placeholder="name@example.com" autocomplete="email" maxlength="150"
+                               aria-required="true" />
+                        <partial name="_FieldErrors" model="@nameof(RegisterViewModel.Email)" />
                     </div>
 
-                    <button type="submit" class="btn btn-dark w-100 py-2">Create Account</button>
+                    <div class="mb-3">
+                        <label asp-for="Password" class="form-label fw-semibold"></label>
+                        <div class="input-group">
+                            <input asp-for="Password" type="password" class="form-control @Invalid("Password")"
+                                   autocomplete="new-password" aria-required="true"
+                                   aria-describedby="passwordRules"
+                                   data-min="@PasswordPolicy.MinLength" data-max="@PasswordPolicy.MaxLength"
+                                   data-banned="@string.Join(",", PasswordPolicy.BannedWords)" />
+                            <button type="button" class="btn btn-outline-secondary" data-toggle-password="Password"
+                                    aria-controls="Password" aria-pressed="false" aria-label="Show password"></button>
+                        </div>
+                        <div class="small text-danger mt-1 d-none" data-live-for="Password"></div>
+                        <div class="alert alert-warning py-1 px-2 small mb-0 mt-2 d-none" data-capslock-for="Password" role="status">
+                            Caps Lock is on.
+                        </div>
+                        <partial name="_FieldErrors" model="@nameof(RegisterViewModel.Password)" />
+
+                        <div class="d-flex align-items-center gap-2 mt-2">
+                            <div class="progress flex-grow-1" style="height:6px;" role="progressbar"
+                                 aria-label="Password strength" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="strengthTrack">
+                                <div class="progress-bar" id="strengthBar" style="width:0%"></div>
+                            </div>
+                            <span class="small fw-semibold" id="strengthLabel" aria-live="polite"></span>
+                        </div>
+
+                        <ul class="list-unstyled small mb-0 mt-2 row row-cols-1 row-cols-sm-2 g-1" id="passwordRules">
+                            <li class="col text-muted" data-rule="length"><span class="rule-icon" aria-hidden="true">•</span> <span>@(PasswordPolicy.MinLength) to @(PasswordPolicy.MaxLength) characters</span></li>
+                            <li class="col text-muted" data-rule="upper"><span class="rule-icon" aria-hidden="true">•</span> <span>An uppercase letter (A-Z)</span></li>
+                            <li class="col text-muted" data-rule="lower"><span class="rule-icon" aria-hidden="true">•</span> <span>A lowercase letter (a-z)</span></li>
+                            <li class="col text-muted" data-rule="digit"><span class="rule-icon" aria-hidden="true">•</span> <span>A number (0-9)</span></li>
+                            <li class="col text-muted" data-rule="symbol"><span class="rule-icon" aria-hidden="true">•</span> <span>A symbol (! @@ # $ % &amp; *)</span></li>
+                            <li class="col text-muted" data-rule="spaces"><span class="rule-icon" aria-hidden="true">•</span> <span>No spaces (including at the start/end)</span></li>
+                            <li class="col text-muted" data-rule="repeat"><span class="rule-icon" aria-hidden="true">•</span> <span>No character 3+ times in a row</span></li>
+                            <li class="col text-muted" data-rule="sequence"><span class="rule-icon" aria-hidden="true">•</span> <span>No sequences like 1234 or abcd</span></li>
+                            <li class="col text-muted" data-rule="personal"><span class="rule-icon" aria-hidden="true">•</span> <span>Doesn't contain your name or email</span></li>
+                            <li class="col text-muted" data-rule="common"><span class="rule-icon" aria-hidden="true">•</span> <span>Not a common word (like "password")</span></li>
+                        </ul>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="ConfirmPassword" class="form-label fw-semibold"></label>
+                        <div class="input-group">
+                            <input asp-for="ConfirmPassword" type="password" class="form-control @Invalid("ConfirmPassword")"
+                                   autocomplete="new-password" aria-required="true" />
+                            <button type="button" class="btn btn-outline-secondary" data-toggle-password="ConfirmPassword"
+                                    aria-controls="ConfirmPassword" aria-pressed="false" aria-label="Show confirm password"></button>
+                        </div>
+                        <div class="alert alert-warning py-1 px-2 small mb-0 mt-2 d-none" data-capslock-for="ConfirmPassword" role="status">
+                            Caps Lock is on.
+                        </div>
+                        <div class="small mt-1 d-none" data-live-for="ConfirmPassword" aria-live="polite"></div>
+                        <partial name="_FieldErrors" model="@nameof(RegisterViewModel.ConfirmPassword)" />
+                    </div>
+
+                    <button type="submit" class="btn btn-dark w-100 py-2" data-submit-button data-busy-text="Creating account...">Create Account</button>
                 </form>
 
                 <p class="text-center small text-muted mt-4 mb-0">
@@ -39,3 +108,7 @@
         </div>
     </div>
 </div>
+
+@section Scripts {
+    <script src="~/js/auth.js" asp-append-version="true"></script>
+}
