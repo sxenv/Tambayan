@@ -1,0 +1,16 @@
+﻿@{
+    ViewData["Title"] = "About Us";
+}
+
+<section class="p-4 p-md-5 rounded-4 border bg-white shadow-sm">
+    <a asp-controller="Venues" asp-action="Index" class="btn btn-sm btn-outline-secondary rounded-pill px-3 mb-3">Back to Home</a>
+    <h1 class="display-5 fw-bold mb-2">About Tambayan</h1>
+    <p class="text-muted fs-5 mb-4">
+        Tambayan is a community-driven directory for finding hangout spots, study spaces, cafes, and food places with real-time crowd status, amenity tags, and student reviews.
+    </p>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-controller="Venues" asp-action="Index" class="btn btn-dark rounded-pill px-4">Browse Directory</a>
+        <a asp-controller="Venues" asp-action="Contribute" class="btn btn-outline-dark rounded-pill px-4">Contributing Guide</a>
+        <a asp-controller="Venues" asp-action="Create" class="btn btn-outline-secondary rounded-pill px-4">Add a Tambayan</a>
+    </div>
+</section>
