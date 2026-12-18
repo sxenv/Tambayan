@@ -961,3 +961,202 @@ h3, h4, h5, h6 {
     z-index: 2;
     margin: 0;
 }
+
+/* ==========================================================
+   SCOUT RANK BADGE + RANKS MODAL
+   Colors come from ScoutRanks.cs via --rank-color.
+   ========================================================== */
+.rank-pill {
+    --rank-color: var(--sage);
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    position: relative;
+    padding: .4rem .9rem .4rem .45rem;
+    border: 2px solid var(--rank-color);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--rank-color) 14%, #fff);
+    color: var(--ink);
+    font-weight: 700;
+    font-size: .875rem;
+    cursor: pointer;
+    transition: transform .15s;
+}
+
+    .rank-pill:active {
+        transform: scale(.96);
+    }
+
+.rank-pill__icon {
+    width: 1.6rem;
+    height: 1.6rem;
+    border-radius: 50%;
+    background: var(--rank-color);
+    display: inline-grid;
+    place-items: center;
+    font-size: .95rem;
+}
+
+.rank-pill__chev {
+    opacity: .6;
+    font-size: .75rem;
+}
+
+.rank-pill::after {
+    content: "";
+    position: absolute;
+    inset: -5px;
+    border-radius: 999px;
+    border: 2px solid var(--rank-color);
+    opacity: 0;
+    animation: rank-ping 2.4s ease-out infinite;
+    pointer-events: none;
+}
+
+@keyframes rank-ping {
+    0% {
+        opacity: .5;
+        transform: scale(.95);
+    }
+
+    100% {
+        opacity: 0;
+        transform: scale(1.12);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rank-pill::after {
+        animation: none;
+    }
+}
+
+.rank-progress {
+    height: .6rem;
+    background: var(--line);
+    border-radius: 99px;
+    overflow: hidden;
+}
+
+    .rank-progress i {
+        display: block;
+        height: 100%;
+        background: linear-gradient(90deg, var(--teal), var(--rank-color));
+        border-radius: 99px;
+    }
+
+.rank-ladder {
+    position: relative;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+    .rank-ladder::before {
+        content: "";
+        position: absolute;
+        left: 1.7rem;
+        top: 1.8rem;
+        bottom: 1.8rem;
+        width: 3px;
+        background: var(--line);
+    }
+
+.rank-item {
+    --rank-color: var(--sage);
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: .85rem;
+    padding: .7rem;
+    margin-bottom: .6rem;
+    background: #fff;
+    border: 2px solid var(--line);
+    border-radius: 1rem;
+}
+
+.rank-item__medal {
+    position: relative;
+    z-index: 1;
+    flex: none;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    background: var(--rank-color);
+    box-shadow: 0 0 0 4px #fff;
+    display: grid;
+    place-items: center;
+    font-size: 1.25rem;
+}
+
+.rank-item__text {
+    flex: 1;
+    min-width: 0;
+}
+
+    .rank-item__text strong {
+        display: block;
+        font-size: .95rem;
+    }
+
+    .rank-item__text small {
+        display: block;
+        color: var(--muted);
+        font-size: .75rem;
+        margin-top: 2px;
+    }
+
+.rank-item__pts {
+    text-align: right;
+    white-space: nowrap;
+    font-weight: 700;
+    font-size: .8rem;
+    color: var(--rank-color);
+}
+
+    .rank-item__pts em {
+        display: block;
+        font-style: normal;
+        font-weight: 600;
+        font-size: .7rem;
+        color: var(--muted);
+    }
+
+.rank-item.is-locked {
+    background: #eef1f0;
+    border-color: transparent;
+}
+
+    .rank-item.is-locked .rank-item__medal {
+        filter: grayscale(1);
+        opacity: .55;
+    }
+
+    .rank-item.is-locked .rank-item__pts {
+        color: var(--muted);
+    }
+
+.rank-item.is-current {
+    border-color: var(--rank-color);
+    box-shadow: 0 4px 16px color-mix(in srgb, var(--rank-color) 30%, transparent);
+}
+
+.rank-item__you {
+    position: absolute;
+    top: -.6rem;
+    right: .9rem;
+    background: var(--rank-color);
+    color: #fff;
+    font-size: .62rem;
+    font-weight: 700;
+    letter-spacing: .06em;
+    padding: .15rem .55rem;
+    border-radius: 99px;
+}
+
+.rank-earn {
+    background: var(--mint);
+    border-radius: 1rem;
+    padding: .9rem 1rem;
+    margin-top: 1rem;
+}
