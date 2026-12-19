@@ -1,10 +1,12 @@
-﻿@model IEnumerable<Tambayan.Models.Venue>
+﻿@using Tambayan.Helpers
+@model IEnumerable<Tambayan.Models.Venue>
 
 @{
     ViewData["Title"] = "Tambayan — Hangout & Study Spot Directory";
 
     var currentSearch = ViewData["CurrentSearch"]?.ToString()
         ?? Context.Request.Query["search"].ToString();
+    var people = ViewBag.People as List<PersonSearchResult> ?? [];
     var currentSort = ViewData["CurrentSort"]?.ToString()
         ?? (string.IsNullOrWhiteSpace(Context.Request.Query["sort"]) ? "recent" : Context.Request.Query["sort"].ToString());
 
@@ -77,7 +79,7 @@
         <div class="searchbar" role="search">
             <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="6.5" /><path d="M15 15l6 6" /></svg>
             <input type="text" name="search" form="venueFilterForm" value="@currentSearch"
-                   placeholder="Search spot name, street, vibe..." aria-label="Search spots" />
+                   placeholder="Search spots, vibes or people..." aria-label="Search spots and people" />
             <button type="submit" form="venueFilterForm" class="btn-search">search</button>
         </div>
     </section>
@@ -130,6 +132,31 @@
     </div>
 </details>
 
+@if (people.Count > 0)
+{
+    <section class="people-results" aria-labelledby="peopleHeading">
+        <h2 id="peopleHeading" class="h6 fw-bold mb-2">People matching &ldquo;@currentSearch&rdquo;</h2>
+        <div class="people-grid">
+            @foreach (var person in people)
+            {
+                var personRank = ScoutRanks.For(person.ScoutPoints);
+                var avatarModel = new AvatarViewModel { AvatarUrl = person.AvatarUrl, UserID = person.UserID, Name = person.FullName, Size = 48 };
+                <a asp-controller="Profile" asp-action="Index" asp-route-id="@person.UserID" class="person-card">
+                    <partial name="_Avatar" model="avatarModel" />
+                    <span class="person-card__text">
+                        <strong>@person.FullName</strong>
+                        <span class="person-card__rank" style="--rank-color:@personRank.Color">@personRank.Emoji @personRank.Name</span>
+                        @if (!string.IsNullOrWhiteSpace(person.Country))
+                        {
+                            <small class="text-muted">@person.Country</small>
+                        }
+                    </span>
+                </a>
+            }
+        </div>
+    </section>
+}
+
 <div class="results-bar">
     <p>
         Showing <strong>@Model.Count()</strong> @(Model.Count() == 1 ? "spot" : "spots")
@@ -156,11 +183,14 @@
 
 @if (!Model.Any())
 {
-    <div class="sheet text-center p-5">
-        <h2 class="h5 fw-bold">No matching hangout spots found</h2>
-        <p class="text-muted mb-3">Try removing an amenity tag or resetting your search filters.</p>
-        <a asp-action="Index" class="btn btn-dark">Clear All Filters</a>
-    </div>
+    if (people.Count == 0)
+    {
+        <div class="sheet text-center p-5">
+            <h2 class="h5 fw-bold">No matching hangout spots found</h2>
+            <p class="text-muted mb-3">Try removing an amenity tag or resetting your search filters.</p>
+            <a asp-action="Index" class="btn btn-dark">Clear All Filters</a>
+        </div>
+    }
 }
 else
 {

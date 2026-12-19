@@ -364,5 +364,4 @@ FodyWeavers.xsd
 
 App_Data/
 
-/wwwroot/js
-wwwroot/uploads/
+# wwwroot/uploads/ is NOT ignored: venue photos live there; the DB only stores file names

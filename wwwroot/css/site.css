@@ -1160,3 +1160,59 @@ h3, h4, h5, h6 {
     padding: .9rem 1rem;
     margin-top: 1rem;
 }
+
+/* ==========================================================
+   PEOPLE RESULTS (shown above the spots when searching)
+   ========================================================== */
+.people-results {
+    margin-bottom: 1.25rem;
+}
+
+.people-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: .6rem;
+}
+
+.person-card {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: .65rem .8rem;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+    color: var(--ink);
+    text-decoration: none;
+    transition: box-shadow .15s, transform .15s;
+}
+
+    .person-card:hover {
+        color: var(--ink);
+        box-shadow: 0 4px 14px rgba(0, 0, 0, .08);
+        transform: translateY(-1px);
+    }
+
+.person-card__text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.3;
+}
+
+    .person-card__text strong {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+.person-card__rank {
+    align-self: flex-start;
+    margin: .15rem 0;
+    padding: .05rem .5rem;
+    border: 1.5px solid var(--rank-color);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--rank-color) 14%, #fff);
+    font-size: .72rem;
+    font-weight: 700;
+}
