@@ -1,0 +1,19 @@
+@{
+    ViewData["Title"] = "Link expired - Tambayan";
+}
+
+<div class="row justify-content-center py-4">
+    <div class="col-md-6 col-lg-5">
+        <div class="card border rounded-4 shadow-sm">
+            <div class="card-body p-4 p-md-5 text-center">
+                <h1 class="h3 fw-bold mb-2">This link isn't valid</h1>
+                <p class="text-muted small mb-4">
+                    Reset links expire after 30 minutes and can only be used once.
+                    Request a new one and we'll email it to you.
+                </p>
+                <a asp-action="Forgot" class="btn btn-dark w-100 py-2 mb-2">Get a new link</a>
+                <a asp-controller="Account" asp-action="Login" class="small text-dark">Back to log in</a>
+            </div>
+        </div>
+    </div>
+</div>

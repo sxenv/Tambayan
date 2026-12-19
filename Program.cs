@@ -32,6 +32,9 @@ builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<ILoginAttemptTracker, LoginAttemptTracker>();
 
+// Forgot password (see Controllers/PasswordResetController.cs, settings under "Email" in appsettings)
+builder.Services.AddPasswordReset(builder.Configuration);
+
 var app = builder.Build();
 
 // 2. Configure HTTP request pipeline

@@ -1,0 +1,29 @@
+@{
+    ViewData["Title"] = "Check your email - Tambayan";
+    var devLink = TempData["DevResetLink"] as string;
+}
+
+<div class="row justify-content-center py-4">
+    <div class="col-md-6 col-lg-5">
+        <div class="card border rounded-4 shadow-sm">
+            <div class="card-body p-4 p-md-5 text-center">
+                <h1 class="h3 fw-bold mb-2">Check your email</h1>
+                <p class="text-muted small mb-3">
+                    If an account exists for that email, we've sent a link to reset your password.
+                    The link works for 30 minutes.
+                </p>
+                <p class="text-muted small mb-4">Don't see it? Check your spam folder, or try again in a few minutes.</p>
+
+                @if (!string.IsNullOrEmpty(devLink))
+                {
+                    <div class="alert alert-warning small text-start" role="status">
+                        <strong>Development only:</strong> no email server is set up (<code>Email:Host</code>), so here is the link:
+                        <div class="mt-1"><a href="@devLink" class="text-break">@devLink</a></div>
+                    </div>
+                }
+
+                <a asp-controller="Account" asp-action="Login" class="btn btn-dark w-100 py-2">Back to log in</a>
+            </div>
+        </div>
+    </div>
+</div>
