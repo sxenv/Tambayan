@@ -1,0 +1,56 @@
+@model ResetPasswordViewModel
+@using Tambayan.Helpers
+@{
+    ViewData["Title"] = "Reset Password - Tambayan";
+    string Invalid(string field) =>
+        ViewData.ModelState.TryGetValue(field, out var entry) && entry is { Errors.Count: > 0 } ? " is-invalid" : "";
+}
+
+<div class="row justify-content-center py-4">
+    <div class="col-md-6 col-lg-5">
+        <div class="card border rounded-4 shadow-sm">
+            <div class="card-body p-4 p-md-5">
+                <h1 class="h3 fw-bold mb-1">Choose a new password</h1>
+                <p class="text-muted small mb-4">
+                    Use @PasswordPolicy.MinLength to @PasswordPolicy.MaxLength characters with uppercase, lowercase, a number and a symbol. No spaces.
+                </p>
+
+                <form asp-action="Reset" method="post" novalidate>
+                    <input type="hidden" asp-for="Token" />
+
+                    <div class="mb-3">
+                        <label asp-for="Password" class="form-label fw-semibold"></label>
+                        <div class="input-group">
+                            <input asp-for="Password" type="password" class="form-control @Invalid("Password")"
+                                   autocomplete="new-password" aria-required="true" autofocus />
+                            <button type="button" class="btn btn-outline-secondary" data-reset-toggle
+                                    aria-label="Show password">Show</button>
+                        </div>
+                        <partial name="_FieldErrors" model="@nameof(ResetPasswordViewModel.Password)" />
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="ConfirmPassword" class="form-label fw-semibold"></label>
+                        <input asp-for="ConfirmPassword" type="password" class="form-control @Invalid("ConfirmPassword")"
+                               autocomplete="new-password" aria-required="true" />
+                        <partial name="_FieldErrors" model="@nameof(ResetPasswordViewModel.ConfirmPassword)" />
+                    </div>
+
+                    <button type="submit" class="btn btn-dark w-100 py-2">Change password</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.querySelector('[data-reset-toggle]')?.addEventListener('click', function () {
+            const inputs = document.querySelectorAll('#Password, #ConfirmPassword');
+            const show = inputs[0].type === 'password';
+            inputs.forEach(i => i.type = show ? 'text' : 'password');
+            this.textContent = show ? 'Hide' : 'Show';
+            this.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+        });
+    </script>
+}

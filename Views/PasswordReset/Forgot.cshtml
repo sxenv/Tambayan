@@ -1,0 +1,43 @@
+@model ForgotPasswordViewModel
+@{
+    ViewData["Title"] = "Forgot Password - Tambayan";
+    string Invalid(string field) =>
+        ViewData.ModelState.TryGetValue(field, out var entry) && entry is { Errors.Count: > 0 } ? " is-invalid" : "";
+}
+
+<div class="row justify-content-center py-4">
+    <div class="col-md-6 col-lg-5">
+        <div class="card border rounded-4 shadow-sm">
+            <div class="card-body p-4 p-md-5">
+                <h1 class="h3 fw-bold mb-1">Forgot your password?</h1>
+                <p class="text-muted small mb-4">Enter the email you signed up with and we'll send you a link to choose a new one.</p>
+
+                <form asp-action="Forgot" method="post" novalidate>
+                    @if (ViewData.ModelState.TryGetValue(string.Empty, out var formEntry) && formEntry is { Errors.Count: > 0 })
+                    {
+                        <div class="alert alert-danger small py-2" role="alert">
+                            @foreach (var error in formEntry.Errors)
+                            {
+                                <div>@error.ErrorMessage</div>
+                            }
+                        </div>
+                    }
+
+                    <div class="mb-4">
+                        <label asp-for="Email" class="form-label fw-semibold"></label>
+                        <input asp-for="Email" type="email" class="form-control @Invalid("Email")"
+                               placeholder="name@example.com" autocomplete="email" maxlength="150"
+                               aria-required="true" autofocus />
+                        <partial name="_FieldErrors" model="@nameof(ForgotPasswordViewModel.Email)" />
+                    </div>
+
+                    <button type="submit" class="btn btn-dark w-100 py-2">Send reset link</button>
+                </form>
+
+                <p class="text-center small text-muted mt-4 mb-0">
+                    Remembered it? <a asp-controller="Account" asp-action="Login" class="text-dark fw-semibold">Back to log in</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>

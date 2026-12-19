@@ -15,6 +15,11 @@
                 <form asp-action="Login" method="post" data-auth-form="login" novalidate>
                     <input type="hidden" asp-for="ReturnUrl" />
 
+                    @if (TempData["StatusMessage"] is string statusMessage)
+                    {
+                        <div class="alert alert-success small py-2" role="status">@statusMessage</div>
+                    }
+
                     @if (ViewData.ModelState.TryGetValue(string.Empty, out var formEntry) && formEntry is { Errors.Count: > 0 })
                     {
                         <div class="alert alert-danger small py-2" role="alert">
@@ -37,7 +42,10 @@
                     </div>
 
                     <div class="mb-3">
-                        <label asp-for="Password" class="form-label fw-semibold"></label>
+                        <div class="d-flex justify-content-between align-items-baseline">
+                            <label asp-for="Password" class="form-label fw-semibold"></label>
+                            <a asp-controller="PasswordReset" asp-action="Forgot" class="small text-dark">Forgot password?</a>
+                        </div>
                         <div class="input-group">
                             <input asp-for="Password" type="password" class="form-control @Invalid("Password")"
                                    autocomplete="current-password" aria-required="true" />
