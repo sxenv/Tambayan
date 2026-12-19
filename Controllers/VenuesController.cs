@@ -85,6 +85,28 @@ public class VenuesController(ApplicationDbContext context, IWebHostEnvironment 
             _ => query.OrderByDescending(v => v.UpdatedAt)
         };
 
+        // The same search box also looks up people by name (emails are never searched).
+        var people = new List<PersonSearchResult>();
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var personTerm = search.Trim();
+            people = await context.Users
+                .AsNoTracking()
+                .Where(u => u.FullName.Contains(personTerm))
+                .OrderBy(u => u.FullName)
+                .Take(12)
+                .Select(u => new PersonSearchResult
+                {
+                    UserID = u.UserID,
+                    FullName = u.FullName,
+                    AvatarUrl = u.AvatarUrl,
+                    Country = u.Country,
+                    ScoutPoints = u.ScoutPoints
+                })
+                .ToListAsync();
+        }
+        ViewBag.People = people;
+
         ViewData["CurrentSearch"] = search?.Trim() ?? string.Empty;
         ViewData["CurrentCategories"] = selectedCategories;
         ViewData["CurrentTags"] = selectedTags;
